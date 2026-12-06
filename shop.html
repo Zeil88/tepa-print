@@ -507,7 +507,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=33"></script>
+  <script src="js/tepa-sync.js?v=34"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -1291,14 +1291,20 @@
       showToast("Credentials Updated", `Saved login for ${shop.shortName}.`);
     }
 
+    let tepaGmailWin = null;
+    let tepaMessengerWin = null;
+
     function openCustomerGmail(rawContact, customerName) {
       const raw = String(rawContact || "").trim();
       const emailMatch = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       let query = emailMatch ? emailMatch[0] : raw.replace(/^(?:—\s*)?subject:\s*/i, "").replace(/\s*—\s*subject:.*$/i, "").trim();
       if (!query) query = String(customerName || "").trim();
+      if (query && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(query).catch(() => {});
+      }
       const url = "https://mail.google.com/mail/u/0/#search/" + encodeURIComponent(query);
-      const win = window.open(url, "tepa_gmail_tab");
-      if (win) win.focus();
+      tepaGmailWin = window.open(url, "tepa_gmail_tab");
+      if (tepaGmailWin) tepaGmailWin.focus();
     }
 
     function openCustomerMessenger(rawContact, customerName) {
@@ -1309,9 +1315,12 @@
       if (handle && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(handle).catch(() => {});
       }
-      showToast("Messenger Ready", `Copied "${handle}" — paste in Messenger search`);
-      const win = window.open("https://www.messenger.com/", "tepa_messenger_tab");
-      if (win) win.focus();
+      if (tepaMessengerWin && !tepaMessengerWin.closed) {
+        tepaMessengerWin.focus();
+        return;
+      }
+      tepaMessengerWin = window.open("https://www.messenger.com/", "tepa_messenger_tab");
+      if (tepaMessengerWin) tepaMessengerWin.focus();
     }
 
     function openCustomerGmailById(orderId) {
