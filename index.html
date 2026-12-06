@@ -864,7 +864,7 @@
   </div>
 
   <!-- Shared Backend Sync Engine -->
-  <script src="js/tepa-sync.js?v=37"></script>
+  <script src="js/tepa-sync.js?v=38"></script>
   <script>
     let currentProcessStep = 0;
     let selectedPartnerShopKey = null;
@@ -1645,13 +1645,13 @@
       const alkimQueue = queue.filter((q) => (q.shopKey || "alkim") === "alkim");
       const alkimActive = alkimQueue.filter((q) => q.status !== "Completed" && q.status !== "Done");
       const alkimServing = alkimActive.find((q) => q.status === "Serving") || alkimActive[0];
-      const alkimTicket = alkimServing ? alkimServing.ticket : "000";
+      const alkimTicket = alkimServing ? String(alkimServing.ticket || "001").replace(/^#/, "").padStart(3, "0") : "000";
       const alkimWait = Math.max(2, alkimActive.length * 2);
 
       const gclQueue = queue.filter((q) => q.shopKey === "gcl");
       const gclActive = gclQueue.filter((q) => q.status !== "Completed" && q.status !== "Done");
       const gclServing = gclActive.find((q) => q.status === "Serving") || gclActive[0];
-      const gclTicket = gclServing ? gclServing.ticket : "000";
+      const gclTicket = gclServing ? String(gclServing.ticket || "001").replace(/^#/, "").padStart(3, "0") : "000";
       const gclWait = Math.max(2, gclActive.length * 2);
 
       // Update 3D Phone Preview for active phonePreviewShopKey
@@ -1719,15 +1719,16 @@
         }
       }
 
-      document.getElementById("card-alkim-badge").textContent = `${alkimActive.length} in line`;
-      document.getElementById("store-crowd-label").textContent = `${alkimActive.length} waiting`;
-      document.getElementById("store-turnaround-label").textContent = `~${alkimWait} mins wait`;
-      document.getElementById("gmap-alkim-badge").textContent = `${alkimTicket} • ${alkimActive.length}`;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt("card-alkim-badge", `${alkimActive.length} in line`);
+      setTxt("store-crowd-label", `${alkimActive.length} waiting`);
+      setTxt("store-turnaround-label", `~${alkimWait} mins wait`);
+      setTxt("gmap-alkim-badge", `${alkimTicket} • ${alkimActive.length}`);
 
-      document.getElementById("card-gcl-badge").textContent = `${gclActive.length} in line`;
-      document.getElementById("gcl-crowd-label").textContent = `${gclActive.length} waiting`;
-      document.getElementById("gcl-turnaround-label").textContent = `~${gclWait} mins wait`;
-      document.getElementById("gmap-gcl-badge").textContent = `${gclTicket} • ${gclActive.length}`;
+      setTxt("card-gcl-badge", `${gclActive.length} in line`);
+      setTxt("gcl-crowd-label", `${gclActive.length} waiting`);
+      setTxt("gcl-turnaround-label", `~${gclWait} mins wait`);
+      setTxt("gmap-gcl-badge", `${gclTicket} • ${gclActive.length}`);
 
       if (alkimMarker) {
         alkimMarker.setIcon(buildLiveMarkerIcon("Alkim Printing", "#009FE3", alkimTicket, alkimActive.length));
@@ -1754,6 +1755,7 @@
       initCampusLeafletMap();
       TePaSync.subscribe((state) => updateStoreTelemetry(state));
       await TePaSync.init();
+      updateStoreTelemetry(TePaSync.getState());
     });
   </script>
 </body>

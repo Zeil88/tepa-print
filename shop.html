@@ -12,6 +12,24 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    html:not(.shop-authed) #shop-dashboard { display: none !important; }
+    html.shop-authed #login-gate { display: none !important; }
+  </style>
+  <script>
+    (function () {
+      try {
+        var auth = localStorage.getItem("tepa_shop_auth_v2");
+        if (auth === "alkim" || auth === "gcl") {
+          document.documentElement.classList.add("shop-authed");
+        } else {
+          document.documentElement.classList.remove("shop-authed");
+        }
+      } catch (e) {
+        document.documentElement.classList.remove("shop-authed");
+      }
+    })();
+  </script>
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
@@ -507,7 +525,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=37"></script>
+  <script src="js/tepa-sync.js?v=38"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -576,6 +594,7 @@
       const dash = document.getElementById("shop-dashboard");
       dash.classList.add("hidden");
       dash.style.display = "none";
+      document.documentElement.classList.remove("shop-authed");
       document.getElementById("login-gate").classList.remove("hidden");
       document.getElementById("login-password").value = "";
     }
@@ -584,6 +603,7 @@
       if (!TePaSync.isShopAuthenticated()) return;
       const shop = TePaSync.getActiveShop();
       if (!shop) return;
+      document.documentElement.classList.add("shop-authed");
       document.getElementById("login-gate").classList.add("hidden");
       const dash = document.getElementById("shop-dashboard");
       dash.classList.remove("hidden");
