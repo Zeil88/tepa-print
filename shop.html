@@ -101,9 +101,9 @@
   </section>
 
   <!-- ===================================================================== -->
-  <!-- VIEW B: LIGHT-THEMED SHOP PC OPERATOR DASHBOARD                       -->
+  <!-- VIEW B: LIGHT-THEMED SHOP PC OPERATOR DASHBOARD (HIDDEN UNTIL LOGIN)  -->
   <!-- ===================================================================== -->
-  <div id="shop-dashboard" class="hidden flex-1 flex flex-col">
+  <div id="shop-dashboard" class="hidden flex-1 flex flex-col" style="display: none;">
 
     <!-- Top Light Operator Header -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
@@ -509,7 +509,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=30"></script>
+  <script src="js/tepa-sync.js?v=31"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -545,15 +545,17 @@
       if (wrap && !wrap.contains(e.target)) closeToolsDropdown();
     });
 
-    function handleOwnerLogin(e) {
+    async function handleOwnerLogin(e) {
       e.preventDefault();
       const user = document.getElementById("login-username").value;
       const pass = document.getElementById("login-password").value;
       const remember = document.getElementById("login-remember").checked;
       const errBox = document.getElementById("login-error-box");
 
-      if (TePaSync.loginShopOwner(user, pass, remember)) {
+      const ok = await TePaSync.loginShopOwner(user, pass, remember);
+      if (ok) {
         errBox.classList.add("hidden");
+        await TePaSync.init();
         enterAuthenticatedDashboard();
       } else {
         errBox.classList.remove("hidden");
@@ -573,15 +575,21 @@
       }
       knownOrderTickets.clear();
       lastAlertedOrderIds.clear();
-      document.getElementById("shop-dashboard").classList.add("hidden");
+      const dash = document.getElementById("shop-dashboard");
+      dash.classList.add("hidden");
+      dash.style.display = "none";
       document.getElementById("login-gate").classList.remove("hidden");
       document.getElementById("login-password").value = "";
     }
 
     function enterAuthenticatedDashboard() {
+      if (!TePaSync.isShopAuthenticated()) return;
       const shop = TePaSync.getActiveShop();
+      if (!shop) return;
       document.getElementById("login-gate").classList.add("hidden");
-      document.getElementById("shop-dashboard").classList.remove("hidden");
+      const dash = document.getElementById("shop-dashboard");
+      dash.classList.remove("hidden");
+      dash.style.display = "";
       const stack = document.getElementById("incoming-popout-stack");
       if (stack) {
         stack.classList.remove("hidden");
@@ -1684,11 +1692,13 @@
         checkForNewIncomingOrders(latestState);
       });
 
-      await TePaSync.init();
       if (TePaSync.isShopAuthenticated()) {
+        await TePaSync.init();
         enterAuthenticatedDashboard();
       } else {
-        document.getElementById("shop-dashboard").classList.add("hidden");
+        const dash = document.getElementById("shop-dashboard");
+        dash.classList.add("hidden");
+        dash.style.display = "none";
         document.getElementById("login-gate").classList.remove("hidden");
       }
     });

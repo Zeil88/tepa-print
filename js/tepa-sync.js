@@ -25,8 +25,7 @@
       logo: "assets/Alkims.jpg",
       location: "Lapasan, CDO (Across USTP Gate)",
       gmail: "alkimprinting.ustp@gmail.com",
-      defaultUsername: "alkim",
-      defaultPassword: "alkim2026"
+      defaultUsername: "alkim"
     },
     gcl: {
       key: "gcl",
@@ -35,8 +34,7 @@
       logo: "assets/GCL.jpg",
       location: "USTP Building 28, Inside Campus",
       gmail: "gclprinting.ustp@gmail.com",
-      defaultUsername: "gcl",
-      defaultPassword: "gcl2026"
+      defaultUsername: "gcl"
     }
   };
 
@@ -47,8 +45,7 @@
     hours: "7:30 AM – 7:00 PM",
     gmail: "alkimprinting.ustp@gmail.com",
     fbPage: "Alkim Printing Services — USTP Lapasan",
-    defaultUsername: "admin",
-    defaultPassword: "alkim2026"
+    defaultUsername: "alkim"
   };
 
   const SERVICES = [
@@ -113,10 +110,6 @@
       nextTicket: 1,
       shopNextTicket: { alkim: 1, gcl: 1 },
       shopStatuses: defaultShopStatuses(),
-      ownerCredentials: {
-        username: SHOP_INFO.defaultUsername,
-        password: SHOP_INFO.defaultPassword
-      },
       auditLog: [],
       items: []
     };
@@ -1155,74 +1148,69 @@
   }
 
   // =========================================================================
-  // SHOP OWNER AUTH HELPERS (DEVICE-PERSISTED LOGIN)
+  // SHOP OWNER AUTH HELPERS (STRICT SUPABASE RPC + DEVICE-PERSISTED LOGIN)
   // =========================================================================
   const DEVICE_AUTH_KEY = "tepa_authenticated_shop";
 
   function getStoredShopKey() {
     try {
-      const s = sessionStorage.getItem(DEVICE_AUTH_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
-      if (s && SHOPS[s]) return s;
       const r = localStorage.getItem(DEVICE_AUTH_KEY);
-      if (r && SHOPS[r]) {
+      if (r === "alkim" || r === "gcl") {
         sessionStorage.setItem(DEVICE_AUTH_KEY, r);
         return r;
       }
+      const s = sessionStorage.getItem(DEVICE_AUTH_KEY);
+      if (s === "alkim" || s === "gcl") return s;
     } catch (e) {}
     return null;
   }
 
   function isShopAuthenticated() {
-    return Boolean(getStoredShopKey());
+    const key = getStoredShopKey();
+    return key === "alkim" || key === "gcl";
   }
 
   function getActiveShop() {
     const key = getStoredShopKey();
-    return (key && SHOPS[key]) ? SHOPS[key] : SHOPS.alkim;
+    return (key && SHOPS[key]) ? SHOPS[key] : null;
   }
 
   function switchActiveShop(shopKey) {
-    const key = shopKey === "gcl" ? "gcl" : "alkim";
+    if (shopKey !== "alkim" && shopKey !== "gcl") return null;
     try {
-      sessionStorage.setItem(DEVICE_AUTH_KEY, key);
-      localStorage.setItem(DEVICE_AUTH_KEY, key);
+      sessionStorage.setItem(DEVICE_AUTH_KEY, shopKey);
+      localStorage.setItem(DEVICE_AUTH_KEY, shopKey);
     } catch (e) {}
     notifyListeners("SYNC", null);
-    return SHOPS[key];
+    return SHOPS[shopKey];
   }
 
-  function loginShopOwner(username, password, remember) {
-    const state = getState();
-    const shopCredsMap = state.shopCredentials || {};
-    const u = String(username || "").trim().toLowerCase();
+  async function loginShopOwner(username, password, remember) {
+    const u = String(username || "").trim();
     const p = String(password || "").trim();
+    if (!u || !p) return false;
 
-    let matchedShopKey = null;
-
-    Object.keys(SHOPS).forEach((key) => {
-      if (matchedShopKey) return;
-      const shop = SHOPS[key];
-      const custom = shopCredsMap[key] || (key === "alkim" ? state.ownerCredentials : null);
-      const expectedUser = (custom && custom.username ? custom.username : shop.defaultUsername).trim().toLowerCase();
-      const expectedPass = custom && custom.password ? custom.password : shop.defaultPassword;
-
-      const userMatches =
-        u === expectedUser ||
-        u === shop.defaultUsername.toLowerCase() ||
-        (key === "alkim" && (u === "admin" || u === "alkim_admin"));
-      const passMatches = p === expectedPass;
-
-      if (userMatches && passMatches) {
-        matchedShopKey = key;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/verify_shop_login`, {
+        method: "POST",
+        headers: supabaseRestHeaders(),
+        body: JSON.stringify({ p_username: u, p_password: p })
+      });
+      if (!res.ok) {
+        console.error("Supabase verify_shop_login error:", res.status, await res.text());
+        return false;
       }
-    });
-
-    if (matchedShopKey) {
-      try {
-        sessionStorage.setItem(DEVICE_AUTH_KEY, matchedShopKey);
-        localStorage.setItem(DEVICE_AUTH_KEY, matchedShopKey);
-      } catch (e) {}
-      return true;
+      const rows = await res.json();
+      const match = Array.isArray(rows) ? rows[0] : rows;
+      if (match && (match.shop_key === "alkim" || match.shop_key === "gcl")) {
+        try {
+          sessionStorage.setItem(DEVICE_AUTH_KEY, match.shop_key);
+          localStorage.setItem(DEVICE_AUTH_KEY, match.shop_key);
+        } catch (e) {}
+        return true;
+      }
+    } catch (err) {
+      console.error("verify_shop_login network error:", err);
     }
     return false;
   }
