@@ -74,6 +74,8 @@
   let cloudEnabled = false;
   let realtimeChannel = null;
   let cloudPollTimer = null;
+  let cloudMutationInFlight = 0;
+  let cloudPollPauseUntil = 0;
   let knownOrderIds = new Set();
   let serverMode = false;
   let serverLanUrl = "";
@@ -516,6 +518,7 @@
 
   async function fetchCloudState(detectNew = false) {
     if (!cloudEnabled) return;
+    if (detectNew && (cloudMutationInFlight > 0 || Date.now() < cloudPollPauseUntil)) return;
     const today = getTodayDateStr();
     try {
       const ordRes = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?order=id.asc`, {
@@ -852,18 +855,24 @@
   }
 
   async function saveState(nextState, eventType, payload) {
-    const prevItems = (cachedState && Array.isArray(cachedState.items)) ? cachedState.items.slice() : [];
+    const prevSnapshot = loadLocalState();
+    const prevItems = Array.isArray(prevSnapshot && prevSnapshot.items) ? prevSnapshot.items : [];
     nextState.version = (nextState.version || 0) + 1;
     cachedState = nextState;
     lastKnownVersion = nextState.version;
     saveLocalState(nextState);
 
     if (cloudEnabled && eventType !== "NEW_ORDER") {
+      cloudMutationInFlight++;
       try {
         const nextIds = new Set((nextState.items || []).map((i) => i.id));
-        const deletedIds = prevItems.filter((i) => !nextIds.has(i.id)).map((i) => i.id);
-        for (const delId of deletedIds) {
-          await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?id=eq.${encodeURIComponent(delId)}`, {
+        const deletedItems = prevItems.filter((i) => !nextIds.has(i.id));
+        for (const del of deletedItems) {
+          const shopKey = del.shopKey || "alkim";
+          const filter = del.ticket
+            ? `ticket=eq.${encodeURIComponent(del.ticket)}&shop_key=eq.${encodeURIComponent(shopKey)}`
+            : `id=eq.${encodeURIComponent(del.id)}`;
+          await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?${filter}`, {
             method: "DELETE",
             headers: supabaseRestHeaders()
           });
@@ -877,11 +886,16 @@
             Number(old.amount) !== Number(item.amount) ||
             old.serviceTag !== item.serviceTag ||
             old.acknowledged !== item.acknowledged ||
-            old.notes !== item.notes
+            old.notes !== item.notes ||
+            old.paymentStatus !== item.paymentStatus
           );
         });
         for (const item of changedItems) {
-          await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?id=eq.${encodeURIComponent(item.id)}`, {
+          const shopKey = item.shopKey || "alkim";
+          const filter = item.ticket
+            ? `ticket=eq.${encodeURIComponent(item.ticket)}&shop_key=eq.${encodeURIComponent(shopKey)}`
+            : `id=eq.${encodeURIComponent(item.id)}`;
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?${filter}`, {
             method: "PATCH",
             headers: supabaseRestHeaders(),
             body: JSON.stringify({
@@ -890,12 +904,19 @@
               service: item.serviceTag,
               service_tag: item.serviceTag,
               acknowledged: Boolean(item.acknowledged),
-              notes: item.notes || ""
+              notes: item.notes || "",
+              file_meta: packFileMeta(item)
             })
           });
+          if (!res.ok) {
+            console.error("Supabase REST PATCH error:", res.status, await res.text());
+          }
         }
       } catch (err) {
-        console.warn("Supabase REST state sync error:", err);
+        console.error("Supabase REST state sync error:", err);
+      } finally {
+        cloudMutationInFlight = Math.max(0, cloudMutationInFlight - 1);
+        cloudPollPauseUntil = Date.now() + 2000;
       }
     }
 
@@ -1100,15 +1121,18 @@
   async function resetShopDayQueue(shopKey) {
     const key = shopKey === "gcl" ? "gcl" : "alkim";
     const state = getState();
-    if (cloudEnabled && supabaseClient) {
+    if (cloudEnabled) {
+      cloudMutationInFlight++;
       try {
-        await supabaseClient
-          .from("tepa_orders")
-          .delete()
-          .eq("shop_key", key)
-          .neq("status", "Completed");
+        await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(key)}&status=neq.Completed`, {
+          method: "DELETE",
+          headers: supabaseRestHeaders()
+        });
       } catch (err) {
         console.warn("Supabase resetShopDayQueue error:", err);
+      } finally {
+        cloudMutationInFlight = Math.max(0, cloudMutationInFlight - 1);
+        cloudPollPauseUntil = Date.now() + 2000;
       }
     }
     state.items = (state.items || []).filter((item) => (item.shopKey || "alkim") !== key);
