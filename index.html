@@ -863,8 +863,25 @@
     </div>
   </div>
 
+  <!-- Order Completed Customer Modal -->
+  <div id="customer-order-completed-modal" class="hidden fixed inset-0 z-[9995] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full border border-slate-200 shadow-2xl overflow-hidden text-center p-6 space-y-4">
+      <div class="w-full rounded-2xl overflow-hidden bg-slate-50 border border-slate-200">
+        <img src="assets/order-completed.jpg" alt="Order Completed" class="w-full h-auto block object-cover" />
+      </div>
+      <div class="space-y-1">
+        <div id="completed-modal-ticket" class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold uppercase tracking-wider">Ticket #001</div>
+        <h3 class="text-xl font-extrabold text-slate-900 font-display">Your Order Is Ready!</h3>
+        <p class="text-xs text-slate-600">Please claim your prints at <strong id="completed-modal-shop" class="text-slate-900">Alkim Printing Services</strong>.</p>
+      </div>
+      <button type="button" onclick="dismissCustomerCompletedModal()" class="brand-pill-btn w-full py-3 rounded-full text-white text-sm font-extrabold transition">
+        Got It / Done
+      </button>
+    </div>
+  </div>
+
   <!-- Shared Backend Sync Engine -->
-  <script src="js/tepa-sync.js?v=38"></script>
+  <script src="js/tepa-sync.js?v=39"></script>
   <script>
     let currentProcessStep = 0;
     let selectedPartnerShopKey = null;
@@ -1454,6 +1471,14 @@
         amount: summary.total
       });
 
+      try {
+        localStorage.setItem("tepa_customer_ticket", JSON.stringify({
+          ticket: created.ticket,
+          shop_key: shopKey,
+          name: created.name || customer
+        }));
+      } catch (e) {}
+
       btn.disabled = false;
       window.location.href = `qr.html?ticket=${encodeURIComponent(created.ticket)}&shop=${encodeURIComponent(shopKey)}`;
     }
@@ -1739,12 +1764,47 @@
         gclMarker.setPopupContent(buildShopPopupHtml("gcl", gclTicket, gclActive.length, gclWait));
       }
 
+      // Check if customer's tracked ticket just completed
+      try {
+        const rawCust = localStorage.getItem("tepa_customer_ticket");
+        if (rawCust) {
+          const rec = JSON.parse(rawCust);
+          if (rec && rec.ticket) {
+            const cShop = rec.shop_key || "alkim";
+            const match = queue.find((q) => q.ticket === rec.ticket && (q.shopKey || "alkim") === cShop);
+            if (match && (match.status === "Completed" || match.status === "Done")) {
+              showCustomerCompletedModal(match.ticket, cShop);
+            }
+          }
+        }
+      } catch (err) {}
+
       const qrImg = document.getElementById("hero-qr-img");
       if (qrImg && !qrImg.dataset.loaded) {
         const url = TePaSync.getQrPortalUrl();
         qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}&color=0f172a`;
         qrImg.dataset.loaded = "1";
       }
+    }
+
+    function showCustomerCompletedModal(ticketCode, shopKey) {
+      const modal = document.getElementById("customer-order-completed-modal");
+      if (!modal || !modal.classList.contains("hidden")) return;
+      const profile = SHOP_PROFILES[shopKey === "gcl" ? "gcl" : "alkim"];
+      const tEl = document.getElementById("completed-modal-ticket");
+      const sEl = document.getElementById("completed-modal-shop");
+      if (tEl) tEl.textContent = `Ticket ${ticketCode}`;
+      if (sEl) sEl.textContent = profile ? profile.name : "Alkim Printing Services";
+      modal.classList.remove("hidden");
+    }
+
+    function dismissCustomerCompletedModal() {
+      const modal = document.getElementById("customer-order-completed-modal");
+      if (modal) modal.classList.add("hidden");
+      try {
+        localStorage.removeItem("tepa_customer_ticket");
+        localStorage.removeItem("tepa_active_customer_ticket");
+      } catch (e) {}
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
