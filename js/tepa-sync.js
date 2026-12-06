@@ -1150,10 +1150,12 @@
   // =========================================================================
   // SHOP OWNER AUTH HELPERS (STRICT SUPABASE RPC + DEVICE-PERSISTED LOGIN)
   // =========================================================================
-  const DEVICE_AUTH_KEY = "tepa_authenticated_shop";
+  const DEVICE_AUTH_KEY = "tepa_shop_auth_v2";
 
   function getStoredShopKey() {
     try {
+      localStorage.removeItem("tepa_authenticated_shop");
+      sessionStorage.removeItem("tepa_authenticated_shop");
       const r = localStorage.getItem(DEVICE_AUTH_KEY);
       if (r === "alkim" || r === "gcl") {
         sessionStorage.setItem(DEVICE_AUTH_KEY, r);
