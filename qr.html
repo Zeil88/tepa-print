@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=40" />
   <style>
     .tepa-ticket-stub {
       position: relative;
@@ -442,7 +442,7 @@
           <div class="tepa-ticket-inner-frame p-4 sm:p-5">
             <!-- Top Stub Header -->
             <div class="inline-flex items-center gap-3 bg-white/95 text-slate-900 px-4 py-2 rounded-full shadow-xs">
-              <img id="qr-ticket-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+              <img id="qr-ticket-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="w-10 h-10 rounded-xl object-contain p-0.5 bg-white border border-slate-200 shrink-0" />
               <span id="qr-ticket-shop-name" class="text-sm font-extrabold tracking-tight text-slate-900">Alkim Printing Services</span>
             </div>
 
@@ -458,17 +458,35 @@
               <div id="stub-ticket-number" class="text-5xl sm:text-6xl font-black brand-gradient-text tracking-tight leading-none mt-1 font-display">#001</div>
             </div>
 
-            <!-- Customer & Order Details White Backing Box -->
-            <div class="mt-4 bg-white/95 rounded-2xl px-4 py-3 shadow-xs max-w-sm mx-auto space-y-1.5">
-              <div class="flex items-center justify-center gap-2 flex-wrap">
-                <span id="stub-ticket-holder" class="text-base font-extrabold text-slate-900">Customer Name</span>
-                <span id="stub-rush-pill" class="hidden px-2.5 py-0.5 rounded-full bg-pink-100 text-[#E6007E] border border-pink-200 text-[10px] font-extrabold uppercase">RUSH</span>
+            <!-- Structured Customer & Order Mini-Cards -->
+            <div class="mt-4 bg-white/95 rounded-2xl p-3.5 shadow-xs max-w-sm mx-auto space-y-2 text-left">
+              <div class="bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-2">
+                <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">CUSTOMER</span>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <span id="stub-ticket-holder" class="text-sm font-extrabold text-slate-900 truncate">Customer Name</span>
+                  <span id="stub-rush-pill" class="hidden px-2 py-0.5 rounded-full bg-pink-100 text-[#E6007E] border border-pink-200 text-[9px] font-extrabold uppercase shrink-0">RUSH</span>
+                </div>
               </div>
-              <div id="stub-ticket-service" class="text-xs font-bold text-slate-600">Doc Print (Short/A4) • ₱10.00</div>
+
+              <div class="bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-2">
+                <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">SERVICE</span>
+                <div id="stub-ticket-service" class="text-xs font-extrabold text-slate-800 mt-0.5 leading-snug">Doc Print (Short/A4)</div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div class="bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-2">
+                  <span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 block">QTY / RATE</span>
+                  <div id="stub-ticket-qty" class="text-xs font-extrabold text-slate-900 mt-0.5">1x</div>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                  <span class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 block">TOTAL</span>
+                  <div id="stub-ticket-total" class="text-xs font-black text-emerald-700 mt-0.5">₱10.00</div>
+                </div>
+              </div>
             </div>
 
             <!-- Uploaded File / Delivery Pill -->
-            <div id="stub-delivery-pill" class="mt-3 bg-sky-50 border border-sky-200 text-slate-800 rounded-xl px-3.5 py-1.5 text-xs font-bold max-w-[260px] sm:max-w-sm truncate block mx-auto">
+            <div id="stub-delivery-pill" class="mt-3 bg-sky-50 border border-sky-200 text-slate-800 rounded-xl px-3.5 py-2 text-xs font-bold max-w-sm break-words block mx-auto">
               File Synced
             </div>
 
@@ -548,7 +566,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=39"></script>
+  <script src="js/tepa-sync.js?v=40"></script>
   <script>
     const SHOP_CONFIGS = {
       alkim: {
@@ -1582,8 +1600,11 @@
       document.getElementById("stub-ticket-number").textContent = myOrder.ticket;
       document.getElementById("stub-ticket-holder").textContent = myOrder.name;
       document.getElementById("stub-rush-pill").classList.toggle("hidden", !myOrder.isRush);
-      document.getElementById("stub-ticket-service").textContent =
-        `${myOrder.serviceTag} (${myOrder.qty || 1}x) • ₱${Number(myOrder.amount || 0).toFixed(2)}`;
+      document.getElementById("stub-ticket-service").textContent = myOrder.serviceTag || "Print Order";
+      const qtyEl = document.getElementById("stub-ticket-qty");
+      const totalEl = document.getElementById("stub-ticket-total");
+      if (qtyEl) qtyEl.textContent = `${myOrder.qty || 1}x`;
+      if (totalEl) totalEl.textContent = Number(myOrder.amount || 0) > 0 ? `₱${Number(myOrder.amount).toFixed(2)}` : "Counter Quote";
 
       const badge = TePaSync.getDeliveryBadgeInfo(myOrder.deliveryMethod);
       const detail = myOrder.deliveryDetail ? `: ${myOrder.deliveryDetail}` : "";

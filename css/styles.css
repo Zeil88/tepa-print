@@ -308,6 +308,60 @@ h1, h2, h3, h4, .font-display {
 }
 
 /* Print-Only Standee Styling */
+@media (max-width: 768px) {
+  header > div {
+    padding: 8px 12px !important;
+  }
+  header .text-\[10px\] {
+    font-size: 9px !important;
+    white-space: nowrap;
+  }
+  #hero-section {
+    padding: 20px 16px !important;
+  }
+  #hero-section .hero-reveal-1 {
+    font-size: 10px !important;
+    padding: 5px 12px !important;
+    white-space: nowrap;
+  }
+  #hero-section h1 {
+    font-size: 26px !important;
+    line-height: 1.18 !important;
+  }
+  #hero-section .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.75rem !important;
+  }
+  .feature-step-card {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    padding: 14px 16px !important;
+    border-radius: 18px !important;
+    min-height: auto !important;
+  }
+  .feature-step-card .feature-step-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 12px !important;
+    flex-shrink: 0 !important;
+  }
+  .feature-step-card h3 {
+    font-size: 16px !important;
+    line-height: 1.25 !important;
+  }
+  .feature-step-card p {
+    font-size: 12.5px !important;
+    line-height: 1.35 !important;
+    margin-top: 2px !important;
+  }
+  .feature-step-card a {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    margin-top: 8px !important;
+  }
+}
+
 @media print {
   body * { visibility: hidden !important; }
   #printable-standee-area,
