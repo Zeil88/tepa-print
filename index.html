@@ -864,7 +864,7 @@
   </div>
 
   <!-- Shared Backend Sync Engine -->
-  <script src="js/tepa-sync.js?v=36"></script>
+  <script src="js/tepa-sync.js?v=37"></script>
   <script>
     let currentProcessStep = 0;
     let selectedPartnerShopKey = null;
@@ -1640,19 +1640,19 @@
     }
 
     function updateStoreTelemetry(state) {
-      const queue = (state && state.items) || [];
+      const queue = ((state && state.items) || []).slice().sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
 
       const alkimQueue = queue.filter((q) => (q.shopKey || "alkim") === "alkim");
-      const alkimActive = alkimQueue.filter((q) => q.status !== "Completed");
-      const alkimServing = alkimQueue.find((q) => q.status === "Serving") || alkimActive[0];
+      const alkimActive = alkimQueue.filter((q) => q.status !== "Completed" && q.status !== "Done");
+      const alkimServing = alkimActive.find((q) => q.status === "Serving") || alkimActive[0];
       const alkimTicket = alkimServing ? alkimServing.ticket : "000";
-      const alkimWait = Math.max(2, alkimActive.length * 3);
+      const alkimWait = Math.max(2, alkimActive.length * 2);
 
       const gclQueue = queue.filter((q) => q.shopKey === "gcl");
-      const gclActive = gclQueue.filter((q) => q.status !== "Completed");
-      const gclServing = gclQueue.find((q) => q.status === "Serving") || gclActive[0];
+      const gclActive = gclQueue.filter((q) => q.status !== "Completed" && q.status !== "Done");
+      const gclServing = gclActive.find((q) => q.status === "Serving") || gclActive[0];
       const gclTicket = gclServing ? gclServing.ticket : "000";
-      const gclWait = Math.max(2, gclActive.length * 3);
+      const gclWait = Math.max(2, gclActive.length * 2);
 
       // Update 3D Phone Preview for active phonePreviewShopKey
       const isGclPhone = phonePreviewShopKey === "gcl";

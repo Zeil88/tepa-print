@@ -531,7 +531,7 @@
     </div>
   </main>
 
-  <script src="js/tepa-sync.js?v=36"></script>
+  <script src="js/tepa-sync.js?v=37"></script>
   <script>
     const SHOP_CONFIGS = {
       alkim: {
@@ -1466,9 +1466,9 @@
     }
 
     function renderLiveState(state) {
-      const allItems = (state && state.items) || [];
-      const alkimCount = allItems.filter((i) => (i.shopKey || "alkim") === "alkim" && i.status !== "Completed").length;
-      const gclCount = allItems.filter((i) => i.shopKey === "gcl" && i.status !== "Completed").length;
+      const allItems = ((state && state.items) || []).slice().sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+      const alkimCount = allItems.filter((i) => (i.shopKey || "alkim") === "alkim" && i.status !== "Completed" && i.status !== "Done").length;
+      const gclCount = allItems.filter((i) => i.shopKey === "gcl" && i.status !== "Completed" && i.status !== "Done").length;
 
       const selAlkim = document.getElementById("selector-alkim-count");
       const selGcl = document.getElementById("selector-gcl-count");
@@ -1476,10 +1476,12 @@
       if (selGcl) selGcl.textContent = `${gclCount} in line`;
 
       const items = allItems.filter((i) => (i.shopKey || "alkim") === activeQrShopKey);
-      const activeItems = items.filter((i) => i.status !== "Completed");
+      const activeItems = items.filter((i) => i.status !== "Completed" && i.status !== "Done");
+      const servingNow = activeItems.find((i) => i.status === "Serving") || activeItems[0];
+      const servingCode = servingNow ? servingNow.ticket : "000";
       const linePill = document.getElementById("qr-live-line-pill");
       if (linePill) {
-        linePill.textContent = `${activeItems.length} in line • ~${Math.max(2, activeItems.length * 3)} mins`;
+        linePill.textContent = `Now Serving ${servingCode} • ${activeItems.length} active • ~${Math.max(2, activeItems.length * 2)} mins`;
       }
 
       if (typeof TePaSync.getShopStatus === "function") {
