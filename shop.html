@@ -20,10 +20,8 @@
     <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-44 h-44 sm:w-56 sm:h-56 object-contain" />
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- INCOMING ORDER POP-OUT STACK (HIDDEN ON LOGIN SCREEN)                 -->
-  <!-- ===================================================================== -->
-  <div id="incoming-popout-stack" class="hidden fixed top-4 right-4 z-[9990] flex-col gap-3 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+  <!-- Incoming Order Pop-Out Stack (disabled; relies on live queue + chime + OS notification) -->
+  <div id="incoming-popout-stack" class="hidden"></div>
 
   <!-- Standard Toast Container (disabled so it never covers queue action buttons) -->
   <div id="toast-container" class="hidden"></div>
@@ -182,7 +180,7 @@
                 class="w-full px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-800 text-xs font-bold transition flex items-center gap-2 text-left"
               >
                 <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                <span>Float Monitor</span>
+                <span>Open Floating Mini HUD</span>
               </button>
 
               <button
@@ -509,7 +507,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=32"></script>
+  <script src="js/tepa-sync.js?v=33"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -742,66 +740,8 @@
     }
 
     function showInPagePopOutCard(order) {
-      const stack = document.getElementById("incoming-popout-stack");
-      if (!stack || stack.classList.contains("hidden")) return;
-
-      const deliveryType = getExplicitDeliveryLabel(order.deliveryMethod);
-      const badge = TePaSync.getDeliveryBadgeInfo(order.deliveryMethod);
-      const methodPillClass = order.deliveryMethod === "upload"
-        ? "bg-sky-100 text-[#0284C7] border-sky-300"
-        : order.deliveryMethod === "gmail"
-        ? "bg-amber-100 text-amber-800 border-amber-300"
-        : "bg-pink-100 text-[#E6007E] border-pink-300";
-
-      const card = document.createElement("div");
-      card.id = "popout-card-" + order.id;
-      card.className = "popout-alert-card popout-glow pointer-events-auto rounded-3xl bg-white border-2 border-[#009FE3] text-slate-900 p-4 shadow-2xl space-y-3";
-
-      const fileBtnHtml = order.file
-        ? `<button onclick="previewOrderFile(${order.id})" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-[11px] font-extrabold transition">👁 Open File</button>`
-        : "";
-
-      card.innerHTML = `
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-[#009FE3] animate-ping"></span>
-            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#009FE3]">Incoming Print Order</span>
-            ${order.isRush ? '<span class="px-2 py-0.5 rounded-full bg-[#E6007E] text-white text-[9px] font-extrabold">⚡ RUSH</span>' : ""}
-          </div>
-          <button onclick="dismissPopOutCard(${order.id})" class="text-slate-400 hover:text-slate-800 text-xs font-black">✕</button>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-tr from-[#009FE3] to-[#6366F1] text-white font-extrabold text-xl leading-none shrink-0 shadow-sm">
-            ${TePaSync.escapeHtml(order.ticket)}
-          </div>
-          <div class="min-w-0">
-            <div class="font-extrabold text-slate-900 text-base truncate">${TePaSync.escapeHtml(order.name)}</div>
-            <div class="text-xs text-slate-600 truncate">${TePaSync.escapeHtml(order.serviceTag)} (${order.qty || 1}x) • ₱${Number(order.amount || 0).toFixed(2)}</div>
-          </div>
-        </div>
-
-        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${methodPillClass}">
-              ${badge.icon} ${deliveryType}
-            </span>
-          </div>
-          <div class="text-[11px] font-semibold text-slate-700 truncate">${TePaSync.escapeHtml(order.deliveryDetail || "Counter")}</div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button onclick="acceptAndCallFromPopOut(${order.id})" class="brand-pill-btn flex-1 py-2 px-3 rounded-xl text-white font-extrabold text-xs transition">
-            ▶ Serve Now
-          </button>
-          ${fileBtnHtml}
-          <button onclick="dismissPopOutCard(${order.id})" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
-            OK
-          </button>
-        </div>
-      `;
-
-      stack.prepend(card);
+      // Disabled so incoming orders never cover top-right header controls.
+      return;
     }
 
     function dismissPopOutCard(orderId) {
@@ -842,8 +782,6 @@
       }
 
       if (soundEnabled) TePaSync.playOrderChime("new");
-      showInPagePopOutCard(order);
-      showToast(`New Ticket ${order.ticket} — ${order.name}`, `${order.serviceTag || "Print Order"} • ${getExplicitDeliveryLabel(order.deliveryMethod)}`);
       fireNativeOsNotification(order);
       startTitleFlash(order);
       updateFloatingMiniMonitor(order);
