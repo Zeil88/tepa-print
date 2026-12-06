@@ -6,7 +6,7 @@
   <title>TePa-Print Shop PC — Operator Dashboard</title>
   <link id="dynamic-favicon" rel="icon" type="image/png" href="assets/tepa-print-logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -507,7 +507,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=34"></script>
+  <script src="js/tepa-sync.js?v=36"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -1256,12 +1256,69 @@
         txData.push([e.auditId, e.date || todayStr, e.time, e.ticket, e.customer, e.source, getExplicitDeliveryLabel(e.deliveryMethod), e.deliveryDetail || "", e.service, Number(e.amount || 0), e.status || "PAID"]);
       });
       txData.push([]);
-      txData.push(["", "", "", "", "", "", "", "", "TOTAL COLLECTED (PHP):", totalAmount, ""]);
+      const totalRowIdx = txData.length;
+      txData.push(["", "", "", "", "", "", "TOTAL COLLECTED (PHP):", "", "", totalAmount, ""]);
       const wsTx = XLSX.utils.aoa_to_sheet(txData);
+
+      wsTx["!cols"] = [
+        { wch: 11 }, { wch: 13 }, { wch: 11 }, { wch: 12 }, { wch: 18 },
+        { wch: 12 }, { wch: 18 }, { wch: 28 }, { wch: 34 }, { wch: 15 }, { wch: 19 }
+      ];
+      wsTx["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
+        { s: { r: totalRowIdx, c: 6 }, e: { r: totalRowIdx, c: 8 } }
+      ];
+
+      // Style title & table header row
+      if (wsTx["A1"]) {
+        wsTx["A1"].s = { font: { bold: true, sz: 13, color: { rgb: "0F172A" } } };
+      }
+      if (wsTx["A2"]) {
+        wsTx["A2"].s = { font: { italic: true, sz: 10, color: { rgb: "475569" } } };
+      }
+      for (let c = 0; c < 11; c++) {
+        const hdrRef = XLSX.utils.encode_cell({ r: 3, c });
+        if (wsTx[hdrRef]) {
+          wsTx[hdrRef].s = {
+            fill: { patternType: "solid", fgColor: { rgb: "0F172A" } },
+            font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
+            alignment: { horizontal: c === 9 ? "right" : "left", vertical: "center" }
+          };
+        }
+      }
+
+      // Format numeric amount cells in column J
+      for (let r = 4; r < totalRowIdx - 1; r++) {
+        const amtRef = XLSX.utils.encode_cell({ r, c: 9 });
+        if (wsTx[amtRef]) {
+          wsTx[amtRef].z = "#,##0.00";
+          wsTx[amtRef].s = { alignment: { horizontal: "right" } };
+        }
+      }
+
+      // Style TOTAL COLLECTED row with green fill, bold emerald font & top/bottom borders
+      const totalBorder = {
+        top: { style: "thin", color: { rgb: "10B981" } },
+        bottom: { style: "thin", color: { rgb: "10B981" } }
+      };
+      for (let c = 0; c < 11; c++) {
+        const ref = XLSX.utils.encode_cell({ r: totalRowIdx, c });
+        if (!wsTx[ref]) wsTx[ref] = { t: "s", v: "" };
+        wsTx[ref].s = {
+          fill: { patternType: "solid", fgColor: { rgb: "D1FAE5" } },
+          font: { bold: true, color: { rgb: "065F46" }, sz: 11 },
+          border: totalBorder,
+          alignment: { horizontal: c >= 6 && c <= 9 ? "right" : "left", vertical: "center" }
+        };
+        if (c === 9) {
+          wsTx[ref].z = "#,##0.00";
+        }
+      }
+
       XLSX.utils.book_append_sheet(wb, wsTx, "Transactions Log");
       const filename = `TePaPrint_${shop.shortName}_Daily_Audit_${todayStr}.xlsx`;
       XLSX.writeFile(wb, filename);
-      showToast("Excel Exported!", `Downloaded ${filename}`);
     }
 
     function openSettingsModal() {
