@@ -791,7 +791,7 @@
 
   function purgeLegacyDemoOrders(state) {
     if (!state) return;
-    const demoNames = new Set(["clarissa gomez", "juan dela cruz", "ana reyes", "mae"]);
+    const demoNames = new Set(["clarissa gomez", "juan dela cruz", "ana reyes", "mae", "maria santos"]);
     if (Array.isArray(state.items)) {
       state.items = state.items.filter((i) => !demoNames.has(String(i && i.name || "").trim().toLowerCase()));
     }
