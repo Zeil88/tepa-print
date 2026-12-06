@@ -1,0 +1,325 @@
+:root {
+  --bg-canvas: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --ink-black: #0F172A;
+  --ink-muted: #475569;
+  --accent-cobalt: #009FE3;
+  --cmyk-cyan: #009FE3;
+  --cmyk-magenta: #E6007E;
+  --cmyk-yellow: #FACC15;
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background:
+    linear-gradient(135deg, rgba(0, 159, 227, 0.14) 0%, rgba(255, 255, 255, 0.94) 50%, rgba(230, 0, 126, 0.12) 100%),
+    #F8FAFC;
+  background-attachment: fixed;
+  color: var(--ink-black);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Outfit', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.brand-gradient-text,
+.cmyk-gradient-text {
+  background: linear-gradient(135deg, #009FE3 0%, #E6007E 65%, #FACC15 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  display: inline-block;
+}
+
+.brand-pill-btn {
+  background: linear-gradient(135deg, #009FE3 0%, #E6007E 100%);
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px -6px rgba(0, 159, 227, 0.35);
+}
+
+.brand-pill-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px -6px rgba(230, 0, 126, 0.4);
+}
+
+.colorlib-login-backdrop {
+  background: linear-gradient(135deg, #009FE3 0%, #6366F1 52%, #E6007E 100%);
+}
+
+/* Crisp CMYK Registration Dots */
+.dot-3d-blue {
+  background: #009FE3;
+}
+
+.dot-3d-red {
+  background: #E6007E;
+}
+
+.dot-3d-green {
+  background: #10B981;
+}
+
+/* Clean CMYK Bento Card */
+.qrq-bento {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.qrq-bento:hover {
+  box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.1);
+  border-color: #CBD5E1;
+}
+
+/* Brand Intro Preloader (Soft CMYK Wash) */
+#intro-preloader {
+  background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 50%, #fce7f3 100%) !important;
+}
+@keyframes qclayRingSpinIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.62) rotate(-180deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) rotate(14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes qclayConicOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes qclayEmblemPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+    filter: blur(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes pulseAura {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.14); opacity: 0.85; }
+}
+
+@keyframes heroFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.intro-cmyk-ring {
+  background: conic-gradient(
+    from 0deg,
+    #009FE3 0deg,
+    #6366F1 90deg,
+    #E6007E 180deg,
+    #F5B800 270deg,
+    #009FE3 360deg
+  );
+  animation: qclayRingSpinIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+             qclayConicOrbit 4.5s linear 0.85s infinite;
+  box-shadow:
+    0 0 40px rgba(0, 159, 227, 0.35),
+    0 0 65px rgba(230, 0, 126, 0.25),
+    0 18px 36px -10px rgba(15, 23, 42, 0.16);
+}
+
+.intro-emblem-pop {
+  animation: qclayEmblemPop 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.intro-aura-anim {
+  animation: pulseAura 2.2s ease-in-out infinite;
+}
+
+.hero-reveal-1 { animation: heroFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.25s both; }
+.hero-reveal-2 { animation: heroFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.38s both; }
+.hero-reveal-3 { animation: heroFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.50s both; }
+.hero-reveal-4 { animation: heroFadeUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) 1.62s both; }
+
+/* Incoming Order Pop-Out Card Animation */
+@keyframes popOutSlideIn {
+  0% { opacity: 0; transform: translateX(48px) scale(0.95); }
+  70% { opacity: 1; transform: translateX(-4px) scale(1.01); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.popout-alert-card {
+  animation: popOutSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes alertGlowLight {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(0, 159, 227, 0.38), 0 20px 40px rgba(15, 23, 42, 0.18);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(0, 159, 227, 0), 0 20px 40px rgba(230, 0, 126, 0.22);
+  }
+}
+
+.popout-glow {
+  animation: alertGlowLight 2s infinite;
+}
+
+/* Delivery Card Active Ring */
+.delivery-card.selected {
+  border-color: #009FE3;
+  background: #F0F9FF;
+  box-shadow: 0 0 0 2px rgba(0, 159, 227, 0.22);
+}
+
+/* ========================================================================= */
+/* VERTICAL SLIDE-UP ROTATING HERO HEADLINE                                  */
+/* ========================================================================= */
+.hero-rotator-mask {
+  display: inline-block;
+  height: 1.25em;
+  line-height: 1.25em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.hero-rotator-track {
+  display: flex;
+  flex-direction: column;
+  animation: heroSlotRotate 7.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.hero-rotator-item {
+  height: 1.25em;
+  line-height: 1.25em;
+  white-space: nowrap;
+}
+
+@keyframes heroSlotRotate {
+  0%, 26% { transform: translateY(0%); }
+  33%, 59% { transform: translateY(-25%); }
+  66%, 92% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+
+/* ========================================================================= */
+/* REALISTIC 3D IPHONE HERO MOCKUP                                           */
+/* ========================================================================= */
+.iphone-3d-stage {
+  perspective: 1200px;
+}
+
+.iphone-3d-body {
+  position: relative;
+  border-radius: 3rem;
+  padding: 5px;
+  background: linear-gradient(145deg, #e2e8f0 0%, #94a3b8 32%, #f8fafc 64%, #64748b 100%);
+  box-shadow:
+    -14px 24px 44px -10px rgba(15, 23, 42, 0.30),
+    -4px 8px 18px -4px rgba(15, 23, 42, 0.16),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.25);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .iphone-3d-body {
+    transform: perspective(1200px) rotateY(-8deg) rotateX(3deg) rotateZ(4deg);
+  }
+  .iphone-3d-body:hover {
+    transform: perspective(1200px) rotateY(-2deg) rotateX(1deg) rotateZ(1deg) translateY(-4px);
+    box-shadow:
+      -8px 28px 52px -12px rgba(15, 23, 42, 0.34),
+      -2px 10px 22px -6px rgba(15, 23, 42, 0.18),
+      inset 0 1px 2px rgba(255, 255, 255, 0.95);
+  }
+}
+
+.iphone-bezel {
+  position: relative;
+  border-radius: 2.6rem;
+  background: #0b0f19;
+  padding: 9px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.iphone-screen {
+  position: relative;
+  border-radius: 2.15rem;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.iphone-glass-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 36%, transparent 52%);
+  z-index: 20;
+}
+
+.iphone-btn-left-action,
+.iphone-btn-left-vol1,
+.iphone-btn-left-vol2,
+.iphone-btn-right-power {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #cbd5e1, #64748b, #e2e8f0);
+  box-shadow: -1px 1px 2px rgba(15, 23, 42, 0.3);
+}
+.iphone-btn-left-action { left: -3px; top: 82px; height: 22px; }
+.iphone-btn-left-vol1 { left: -3px; top: 118px; height: 38px; }
+.iphone-btn-left-vol2 { left: -3px; top: 164px; height: 38px; }
+.iphone-btn-right-power { right: -3px; top: 132px; height: 54px; }
+
+/* Leaflet Marker Reset */
+.tepa-leaflet-marker {
+  background: transparent !important;
+  border: none !important;
+}
+.leaflet-container {
+  font-family: 'DM Sans', sans-serif;
+  z-index: 10;
+}
+
+/* Print-Only Standee Styling */
+@media print {
+  body * { visibility: hidden !important; }
+  #printable-standee-area,
+  #printable-standee-area * { visibility: visible !important; }
+  #printable-standee-area {
+    position: fixed !important;
+    inset: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+  }
+}

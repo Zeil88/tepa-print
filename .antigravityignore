@@ -1,0 +1,8 @@
+Plaintext
+assets/
+*.png
+*.jpg
+*.jpeg
+*.xlsx
+server.ps1
+uploads/

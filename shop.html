@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TePa-Print Shop PC — Operator Dashboard</title>
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="assets/tepa-print-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Branded CMYK Gradient Logo Transition Curtain -->
+  <div id="page-logo-curtain" class="fixed inset-0 z-[9999] flex items-center justify-center transition-opacity duration-300" style="background: linear-gradient(135deg, #bae6fd 0%, #f0f9ff 38%, #fdf2f8 72%, #fef3c7 100%);">
+    <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-44 h-44 sm:w-56 sm:h-56 object-contain" />
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INCOMING ORDER POP-OUT STACK (HIDDEN ON LOGIN SCREEN)                 -->
+  <!-- ===================================================================== -->
+  <div id="incoming-popout-stack" class="hidden fixed top-4 right-4 z-[9990] flex-col gap-3 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Standard Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-40 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW A: SHOP-NEUTRAL LOGIN GATE                                       -->
+  <!-- ===================================================================== -->
+  <section id="login-gate" class="flex-1 w-full colorlib-login-backdrop flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 sm:p-10 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="flex items-center justify-center">
+          <a href="index.html" title="Back to Homepage" class="w-14 h-14 rounded-full border-2 border-[#009FE3] bg-white p-1.5 flex items-center justify-center shadow-xs hover:scale-105 transition overflow-hidden">
+            <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-full h-full object-contain" />
+          </a>
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900 font-display">Shop Owner Login</h1>
+        <p class="text-xs text-slate-500">TePa-Print Console</p>
+      </div>
+
+      <form onsubmit="handleOwnerLogin(event)" class="space-y-5">
+        <div id="login-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 text-center">
+          Invalid username or password.
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Username</label>
+          <div class="flex items-center gap-2.5 border-b-2 border-slate-200 focus-within:border-[#009FE3] pb-2 transition">
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input
+              id="login-username"
+              type="text"
+              required
+              autocomplete="username"
+              placeholder="Type your username"
+              class="w-full text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <div class="flex items-center gap-2.5 border-b-2 border-slate-200 focus-within:border-[#009FE3] pb-2 transition">
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input
+              id="login-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Type your password"
+              class="w-full text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+            />
+          </div>
+          <div class="flex items-center justify-between mt-3">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+              <input id="login-remember" type="checkbox" checked class="w-4 h-4 accent-[#009FE3] rounded" />
+              <span>Keep this tab logged in (independent per tab)</span>
+            </label>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="brand-pill-btn w-full py-3.5 rounded-full text-white text-xs font-extrabold uppercase tracking-wider transition"
+        >
+          Login to Shop PC
+        </button>
+
+        <div class="text-center pt-1">
+          <a href="index.html" class="text-xs font-bold text-slate-500 hover:text-slate-900 transition">
+            ← Back to Homepage
+          </a>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW B: LIGHT-THEMED SHOP PC OPERATOR DASHBOARD                       -->
+  <!-- ===================================================================== -->
+  <div id="shop-dashboard" class="hidden flex-1 flex flex-col">
+
+    <!-- Top Light Operator Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="index.html" title="Back to Homepage" class="w-9 h-9 rounded-full bg-white border-2 border-[#009FE3] flex items-center justify-center p-1 shadow-2xs shrink-0 hover:scale-105 transition overflow-hidden">
+            <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-full h-full object-contain" />
+          </a>
+          <img id="header-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="w-10 h-10 rounded-xl bg-white p-1 object-contain border border-slate-200 shrink-0" />
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 id="header-shop-name" class="font-extrabold text-slate-900 text-sm sm:text-base font-display leading-none whitespace-nowrap">Alkim Printing Services</h1>
+            <span id="sync-mode-pill" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase whitespace-nowrap">
+              Live Sync
+            </span>
+            <select id="shop-live-status-select" onchange="changeShopLiveStatus(this.value)" class="px-3 py-1 rounded-full border text-xs font-extrabold cursor-pointer transition bg-emerald-50 text-emerald-700 border-emerald-200">
+              <option value="open">Open for Orders</option>
+              <option value="break">On Break (Paused)</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
+          <button
+            onclick="openQrStandeeModal()"
+            class="px-3.5 py-2 rounded-full bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+            <span>Counter QR</span>
+          </button>
+
+          <button
+            onclick="openAuditModal()"
+            class="px-3.5 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition inline-flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Excel Audit</span>
+            <span id="audit-count-badge" class="px-1.5 py-0.5 bg-emerald-600 text-white rounded-full text-[10px] leading-none">0</span>
+          </button>
+
+          <button
+            onclick="resetShopDayQueue()"
+            class="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold transition inline-flex items-center gap-1.5"
+            title="End Day & Reset Queue to #000"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span>Reset Queue</span>
+          </button>
+
+          <!-- Alerts & Tools Dropdown -->
+          <div class="relative" id="tools-dropdown-wrap">
+            <button
+              id="tools-dropdown-btn"
+              onclick="toggleToolsDropdown(event)"
+              class="px-3.5 py-2 rounded-full bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-extrabold transition inline-flex items-center gap-1.5"
+            >
+              <span>Alerts &amp; Tools</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+
+            <div
+              id="tools-dropdown-menu"
+              class="hidden absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-lg p-2 space-y-1 z-40"
+            >
+              <button
+                id="desktop-notif-btn"
+                onclick="requestDesktopNotificationPermission(); closeToolsDropdown();"
+                class="w-full px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold transition flex items-center gap-2 text-left"
+              >
+                <span id="desktop-notif-dot" class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <span id="desktop-notif-label">Enable PC Pop-Outs</span>
+              </button>
+
+              <button
+                onclick="openFloatingMiniMonitor(); closeToolsDropdown();"
+                class="w-full px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-800 text-xs font-bold transition flex items-center gap-2 text-left"
+              >
+                <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span>Float Monitor</span>
+              </button>
+
+              <button
+                id="sound-toggle-btn"
+                onclick="toggleSoundAlerts()"
+                class="w-full px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-800 text-xs font-bold transition flex items-center gap-2 text-left"
+              >
+                Chime ON
+              </button>
+
+              <button
+                onclick="triggerTestIncomingAlert(); closeToolsDropdown();"
+                class="w-full px-3 py-2 rounded-xl hover:bg-slate-100 text-[#0284C7] text-xs font-bold transition flex items-center gap-2 text-left"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Test Sound / Alert</span>
+              </button>
+
+              <div class="border-t border-slate-100 my-1"></div>
+
+              <button
+                onclick="openSettingsModal(); closeToolsDropdown();"
+                class="w-full px-3 py-2 rounded-xl hover:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center gap-2 text-left"
+              >
+                <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Owner Settings</span>
+              </button>
+            </div>
+          </div>
+
+          <button
+            onclick="handleOwnerLogout()"
+            class="px-3.5 py-2 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold transition"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 space-y-5">
+
+      <!-- CMYK Ambient Now Serving Card + 3-Column KPI Row -->
+      <div class="space-y-4">
+        <div
+          class="rounded-3xl p-6 sm:p-7 border border-sky-200 shadow-xs flex flex-wrap items-center justify-between gap-4"
+          style="background: linear-gradient(135deg, rgba(0, 159, 227, 0.12) 0%, rgba(255, 255, 255, 0.96) 52%, rgba(230, 0, 126, 0.12) 100%);"
+        >
+          <div class="flex items-center gap-5 min-w-0">
+            <div class="w-28 h-24 sm:w-36 sm:h-28 rounded-2xl bg-[#0F172A] text-white flex flex-col items-center justify-center shrink-0">
+              <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#38BDF8] leading-none">NOW SERVING</span>
+              <span id="shop-serving-ticket" class="text-4xl sm:text-5xl font-black tracking-tight text-white mt-1.5 leading-none font-display">000</span>
+              <span id="shop-serving-idle" class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-1">IDLE</span>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">Current Customer</span>
+              <div id="shop-serving-name" class="text-2xl sm:text-3xl font-extrabold text-slate-900 truncate font-display">No active customer</div>
+              <div id="shop-serving-meta" class="mt-2 inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-slate-800 max-w-full">
+                Counter Ready
+              </div>
+            </div>
+          </div>
+          <div id="now-serving-actions" class="flex items-center gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Active Queue</span>
+              <div id="stat-active-count" class="text-3xl font-extrabold text-[#009FE3] mt-1">0</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#009FE3] flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Uploaded Files</span>
+              <div id="stat-files-count" class="text-3xl font-extrabold text-[#E6007E] mt-1">0</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-pink-50 border border-pink-200 text-[#E6007E] flex items-center justify-center">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Logged Sales</span>
+              <div id="shop-total-sales" class="text-3xl font-extrabold text-[#059669] mt-1">₱0.00</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center font-extrabold text-base">₱</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Pills, Search & + Walk-In -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="setQueueFilter('active')" id="filter-btn-active" class="px-4 py-2 rounded-full bg-[#009FE3] text-white text-xs font-bold transition">Active Queue</button>
+          <button onclick="setQueueFilter('all')" id="filter-btn-all" class="px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition">All Tickets</button>
+          <button onclick="setQueueFilter('uploads')" id="filter-btn-uploads" class="px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            <span>Uploaded Files</span>
+          </button>
+          <button onclick="setQueueFilter('completed')" id="filter-btn-completed" class="px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Completed</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <input
+            id="queue-search-input"
+            type="text"
+            oninput="renderShopDashboard()"
+            placeholder="Search ticket, name, or file..."
+            class="flex-1 sm:w-64 px-4 py-2 rounded-full border border-slate-200 bg-white text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#009FE3]"
+          />
+          <button onclick="toggleWalkInBar()" class="brand-pill-btn px-4 py-2 rounded-full text-white text-xs font-bold transition shrink-0">
+            + Walk-In
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Walk-In Form -->
+      <form id="walkin-quick-bar" onsubmit="addQuickWalkIn(event)" class="hidden p-4 rounded-2xl bg-white border border-sky-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
+        <input id="walkin-name-input" type="text" required placeholder="Walk-In Customer Name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50 text-slate-900" />
+        <select id="walkin-service-select" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50 text-slate-900">
+          <option value="Doc Print (Short/A4)">Doc Print (Short/A4)</option>
+          <option value="Doc Print (Long)">Doc Print (Long)</option>
+          <option value="Colored Print">Colored Print</option>
+          <option value="A3 Blueprint / Poster">A3 Blueprint / Poster</option>
+          <option value="Xerox / Photocopy">Xerox / Photocopy</option>
+          <option value="Photo / ID Prints">Photo / ID Prints</option>
+          <option value="Book Binding">Book Binding</option>
+          <option value="Lamination">Lamination</option>
+          <option value="Tarpaulin">Tarpaulin</option>
+          <option value="Vinyl Stickers">Vinyl Stickers</option>
+          <option value="Mugs">Mugs</option>
+          <option value="Counter Inquiry">Counter Inquiry</option>
+        </select>
+        <input id="walkin-amount-input" type="number" min="0" placeholder="₱ Amount" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-slate-50 text-slate-900" />
+        <button type="submit" class="brand-pill-btn py-2 px-4 rounded-xl text-white text-xs font-extrabold">Issue Walk-In</button>
+      </form>
+
+      <!-- Operator FIFO Queue Table -->
+      <div class="qrq-bento rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/80">
+          <div class="flex items-center gap-2.5">
+            <span class="font-extrabold text-slate-900 text-sm sm:text-base">FIFO Print Queue</span>
+            <span id="shop-row-count" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#009FE3] text-xs font-bold">0 Tickets</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <a id="open-qr-portal-link" href="qr.html" target="_blank" class="px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-xs font-bold transition">
+              Open QR Portal
+            </a>
+            <button onclick="exportAuditExcel()" class="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold transition inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export .XLSX</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Ticket</th>
+                <th class="py-3 px-4">Customer &amp; Time</th>
+                <th class="py-3 px-4">File / Delivery Method</th>
+                <th class="py-3 px-4">Service</th>
+                <th class="py-3 px-4">Amount</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="shop-queue-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: SYNCED FILE PREVIEW & DIRECT PRINT -->
+  <div id="file-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span id="preview-ticket-badge" class="text-[10px] font-extrabold uppercase text-[#009FE3]">Ticket #000</span>
+          <h3 id="preview-file-title" class="font-extrabold text-slate-900 text-sm sm:text-base truncate">document.pdf</h3>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="preview-print-btn" class="px-3.5 py-2 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-extrabold transition">Print File</button>
+          <a id="preview-download-link" download class="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Download</a>
+          <button onclick="closeFilePreviewModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center text-xs font-black">X</button>
+        </div>
+      </div>
+      <div id="preview-content-area" class="flex-1 bg-slate-100 p-4 overflow-auto flex items-center justify-center min-h-[420px]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PRINTABLE COUNTER QR STANDEE -->
+  <div id="qr-standee-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">Counter QR Standee</h3>
+          <p class="text-[11px] text-slate-500">Scan to open QR portal</p>
+        </div>
+        <button onclick="closeQrStandeeModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-black">✕</button>
+      </div>
+      <div class="p-6 space-y-5">
+        <div id="printable-standee-area" class="rounded-3xl bg-white text-slate-900 p-6 text-center space-y-3 shadow-lg border-4 border-[#009FE3]">
+          <div class="flex items-center justify-center gap-3">
+            <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-10 h-10 object-contain" />
+            <span class="text-slate-400 font-bold">×</span>
+            <img id="standee-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="h-9 w-auto object-contain" />
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#009FE3]">Skip The Counter Line</div>
+            <h4 class="text-xl font-extrabold text-slate-900">SCAN TO PRINT &amp; QUEUE</h4>
+          </div>
+          <div class="w-48 h-48 mx-auto rounded-2xl border-2 border-slate-200 p-2 bg-white">
+            <img id="standee-qr-img" src="" alt="QR Code" class="w-full h-full object-contain" />
+          </div>
+          <div class="text-xs font-bold text-slate-700">Upload File • Gmail • Messenger / FB</div>
+          <div id="standee-url-caption" class="text-[10px] font-mono text-slate-500 break-all"></div>
+        </div>
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-700">QR Target URL</label>
+          <div class="flex gap-2">
+            <input id="standee-url-input" type="text" oninput="refreshStandeeQr()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono text-slate-900" />
+            <button onclick="copyQrUrl()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Copy</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button onclick="window.print()" class="brand-pill-btn px-5 py-2.5 rounded-full text-white text-xs font-extrabold">🖨️ Print Standee</button>
+          <button onclick="closeQrStandeeModal()" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: AUTOMATED EXCEL AUDIT -->
+  <div id="audit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-4xl w-full border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">Sales &amp; Revenue Audit</h3>
+          <p class="text-[11px] text-slate-500">Completed orders &amp; revenue</p>
+        </div>
+        <button onclick="closeAuditModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-black">✕</button>
+      </div>
+      <div class="px-5 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center gap-2.5 text-xs">
+        <label class="font-bold text-slate-600">From:</label>
+        <input id="audit-start-date" type="date" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900" />
+        <label class="font-bold text-slate-600">To:</label>
+        <input id="audit-end-date" type="date" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-900" />
+        <button type="button" onclick="renderAuditModal()" class="px-4 py-1.5 rounded-full bg-[#009FE3] hover:bg-sky-600 text-white font-extrabold transition">
+          Filter Dates
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-3 p-5 bg-slate-50/50 border-b border-slate-200 text-center">
+        <div class="bg-white p-3 rounded-2xl border border-slate-200">
+          <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Total Sales</span>
+          <span id="modal-audit-sales" class="text-xl font-extrabold text-emerald-600 mt-0.5 block">₱0.00</span>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-slate-200">
+          <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Total Orders</span>
+          <span id="modal-audit-count" class="text-xl font-extrabold text-slate-900 mt-0.5 block">0</span>
+        </div>
+        <div class="bg-white p-3 rounded-2xl border border-slate-200">
+          <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Average Order</span>
+          <span id="modal-audit-avg" class="text-xl font-extrabold text-[#009FE3] mt-0.5 block">₱0.00</span>
+        </div>
+      </div>
+      <div class="overflow-y-auto p-5 flex-1 text-xs">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <th class="py-2.5 px-3">Audit ID</th>
+              <th class="py-2.5 px-3">Time</th>
+              <th class="py-2.5 px-3">Ticket</th>
+              <th class="py-2.5 px-3">Customer</th>
+              <th class="py-2.5 px-3">Delivery</th>
+              <th class="py-2.5 px-3">Service</th>
+              <th class="py-2.5 px-3">Amount (PHP)</th>
+            </tr>
+          </thead>
+          <tbody id="modal-audit-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div id="audit-footer-label" class="text-[11px] text-slate-500">Audit Ledger</div>
+        <div class="flex items-center gap-2">
+          <button onclick="exportAuditExcel()" class="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition">⬇ Download Excel (.xlsx)</button>
+          <button onclick="closeAuditModal()" class="px-4 py-2 rounded-full bg-slate-200 text-slate-700 font-bold text-xs transition">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: OWNER CREDENTIALS SETTINGS -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full border border-slate-200 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-slate-900 text-base">⚙️ Owner Settings</h3>
+          <p class="text-[11px] text-slate-500">Update shop login credentials</p>
+        </div>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-black">✕</button>
+      </div>
+      <form onsubmit="saveOwnerCredentials(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Owner Username</label>
+          <input id="settings-username" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">New Password / PIN</label>
+          <input id="settings-password" type="password" required minlength="4" placeholder="Enter new password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900" />
+        </div>
+        <button type="submit" class="brand-pill-btn w-full py-3 rounded-full text-white font-extrabold text-xs transition">Save Credentials</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/tepa-sync.js?v=26"></script>
+  <script>
+    const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
+    let currentFilter = "active";
+    let soundEnabled = true;
+    let unreadOrderCount = 0;
+    let titleFlashInterval = null;
+    let pipWindow = null;
+    let lastAlertedOrderIds = new Set();
+    let knownOrderTickets = new Set();
+
+    function getShopItems(state) {
+      const shopKey = TePaSync.getActiveShop().key;
+      return ((state && state.items) || []).filter((item) => (item.shopKey || "alkim") === shopKey);
+    }
+
+    function getShopAuditLog(state) {
+      const shopKey = TePaSync.getActiveShop().key;
+      return ((state && state.auditLog) || []).filter((entry) => (entry.shopKey || "alkim") === shopKey);
+    }
+
+    function toggleToolsDropdown(e) {
+      if (e) e.stopPropagation();
+      document.getElementById("tools-dropdown-menu").classList.toggle("hidden");
+    }
+
+    function closeToolsDropdown() {
+      const menu = document.getElementById("tools-dropdown-menu");
+      if (menu) menu.classList.add("hidden");
+    }
+
+    document.addEventListener("click", (e) => {
+      const wrap = document.getElementById("tools-dropdown-wrap");
+      if (wrap && !wrap.contains(e.target)) closeToolsDropdown();
+    });
+
+    function handleOwnerLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById("login-username").value;
+      const pass = document.getElementById("login-password").value;
+      const remember = document.getElementById("login-remember").checked;
+      const errBox = document.getElementById("login-error-box");
+
+      if (TePaSync.loginShopOwner(user, pass, remember)) {
+        errBox.classList.add("hidden");
+        enterAuthenticatedDashboard();
+      } else {
+        errBox.classList.remove("hidden");
+      }
+    }
+
+    function handleOwnerLogout() {
+      TePaSync.logoutShopOwner();
+      if (pipWindow && !pipWindow.closed) pipWindow.close();
+      stopTitleFlash();
+      closeToolsDropdown();
+      const stack = document.getElementById("incoming-popout-stack");
+      if (stack) {
+        stack.innerHTML = "";
+        stack.classList.add("hidden");
+        stack.classList.remove("flex");
+      }
+      knownOrderTickets.clear();
+      lastAlertedOrderIds.clear();
+      document.getElementById("shop-dashboard").classList.add("hidden");
+      document.getElementById("login-gate").classList.remove("hidden");
+      document.getElementById("login-password").value = "";
+    }
+
+    function enterAuthenticatedDashboard() {
+      const shop = TePaSync.getActiveShop();
+      document.getElementById("login-gate").classList.add("hidden");
+      document.getElementById("shop-dashboard").classList.remove("hidden");
+      const stack = document.getElementById("incoming-popout-stack");
+      if (stack) {
+        stack.classList.remove("hidden");
+        stack.classList.add("flex");
+      }
+
+      // Apply dynamic multi-shop branding
+      const headerLogo = document.getElementById("header-shop-logo");
+      const headerName = document.getElementById("header-shop-name");
+      const standeeLogo = document.getElementById("standee-shop-logo");
+      const qrLink = document.getElementById("open-qr-portal-link");
+      const auditFooter = document.getElementById("audit-footer-label");
+
+      if (headerLogo) headerLogo.src = shop.logo;
+      if (headerName) headerName.textContent = shop.name;
+      const switcher = document.getElementById("header-shop-switcher");
+      if (switcher) switcher.value = shop.key;
+      if (standeeLogo) standeeLogo.src = shop.logo;
+      if (qrLink) qrLink.href = `qr.html?shop=${encodeURIComponent(shop.key)}`;
+      if (auditFooter) auditFooter.textContent = `${shop.name} Audit Ledger`;
+
+      lastAlertedOrderIds.clear();
+      knownOrderTickets.clear();
+      getShopItems(TePaSync.getState()).forEach((i) => {
+        lastAlertedOrderIds.add(i.id);
+        if (i.ticket) knownOrderTickets.add(i.ticket);
+      });
+      updateDesktopNotificationUI();
+      syncShopLiveStatusUI();
+      renderShopDashboard();
+    }
+
+    function applyShopStatusSelectStyle(selectEl, status) {
+      if (!selectEl) return;
+      selectEl.value = status || "open";
+      if (status === "break") {
+        selectEl.className = "px-3 py-1 rounded-full border text-xs font-extrabold cursor-pointer transition bg-amber-50 text-amber-800 border-amber-200";
+      } else if (status === "closed") {
+        selectEl.className = "px-3 py-1 rounded-full border text-xs font-extrabold cursor-pointer transition bg-rose-50 text-rose-700 border-rose-200";
+      } else {
+        selectEl.className = "px-3 py-1 rounded-full border text-xs font-extrabold cursor-pointer transition bg-emerald-50 text-emerald-700 border-emerald-200";
+      }
+    }
+
+    function syncShopLiveStatusUI() {
+      const sel = document.getElementById("shop-live-status-select");
+      if (!sel || typeof TePaSync.getShopStatus !== "function") return;
+      const st = TePaSync.getShopStatus(TePaSync.getActiveShop().key);
+      applyShopStatusSelectStyle(sel, st ? st.status : "open");
+    }
+
+    async function changeShopLiveStatus(newStatus) {
+      const shop = TePaSync.getActiveShop();
+      const sel = document.getElementById("shop-live-status-select");
+      applyShopStatusSelectStyle(sel, newStatus);
+      if (typeof TePaSync.setShopStatus === "function") {
+        await TePaSync.setShopStatus(shop.key, newStatus);
+      }
+      const labels = { open: "Open for Orders", break: "On Break (Paused)", closed: "Closed" };
+      showToast("Shop Status Updated", `${shop.shortName} is now ${labels[newStatus] || newStatus}.`);
+    }
+
+    // =========================================================================
+    // PC INCOMING ORDER POP-OUT ALERTS (TICKET #, CUSTOMER NAME, DELIVERY TYPE)
+    // =========================================================================
+    function getExplicitDeliveryLabel(method) {
+      if (method === "upload") return "Uploaded File";
+      if (method === "messenger") return "Messenger / FB";
+      if (method === "gmail") return "Gmail";
+      return "Walk-In";
+    }
+
+    function updateDesktopNotificationUI() {
+      const btn = document.getElementById("desktop-notif-btn");
+      const dot = document.getElementById("desktop-notif-dot");
+      const label = document.getElementById("desktop-notif-label");
+      if (!("Notification" in window)) {
+        if (label) label.textContent = "Pop-Out Banner Only";
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.className = "w-full px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold transition flex items-center gap-2 text-left";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+        label.textContent = "PC Pop-Outs: ON";
+      } else if (Notification.permission === "denied") {
+        btn.className = "w-full px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-extrabold flex items-center gap-2 text-left";
+        dot.className = "w-2 h-2 rounded-full bg-rose-500 shrink-0";
+        label.textContent = "Notifications Blocked";
+      } else {
+        btn.className = "w-full px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold transition flex items-center gap-2 text-left";
+        dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping shrink-0";
+        label.textContent = "Enable PC Pop-Outs";
+      }
+    }
+
+    async function requestDesktopNotificationPermission() {
+      if (!("Notification" in window)) {
+        showToast("Browser Notice", "Use '📌 Float Monitor' for an always-on-top alert window.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateDesktopNotificationUI();
+      if (perm === "granted") {
+        showToast("PC Desktop Pop-Outs Active!", "Incoming orders will pop out on your PC screen across all tabs.");
+      }
+    }
+
+    function fireNativeOsNotification(order) {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const deliveryType = getExplicitDeliveryLabel(order.deliveryMethod);
+      const detail = order.deliveryDetail ? ` — ${order.deliveryDetail}` : "";
+      const title = `🖨️ Incoming Order ${order.ticket} — ${order.name}`;
+      const body = `Delivery: ${deliveryType}${detail}\nService: ${order.serviceTag} (${order.qty || 1}x)${order.isRush ? " • ⚡ RUSH" : ""}`;
+
+      try {
+        const notif = new Notification(title, {
+          body,
+          icon: "assets/tepa-print-logo.png",
+          tag: "tepa-order-" + order.id,
+          requireInteraction: true
+        });
+        notif.onclick = function () {
+          window.focus();
+          notif.close();
+          acknowledgeIncomingOrder(order.id);
+        };
+      } catch (err) {}
+    }
+
+    function startTitleFlash(order) {
+      unreadOrderCount++;
+      const deliveryType = getExplicitDeliveryLabel(order.deliveryMethod);
+      let toggle = false;
+      if (titleFlashInterval) clearInterval(titleFlashInterval);
+      titleFlashInterval = setInterval(() => {
+        toggle = !toggle;
+        document.title = toggle
+          ? `🔴 (${unreadOrderCount}) ${order.ticket} ${order.name} [${deliveryType}]`
+          : BASE_TITLE;
+      }, 900);
+    }
+
+    function stopTitleFlash() {
+      unreadOrderCount = 0;
+      if (titleFlashInterval) {
+        clearInterval(titleFlashInterval);
+        titleFlashInterval = null;
+      }
+      document.title = BASE_TITLE;
+    }
+
+    function showInPagePopOutCard(order) {
+      const stack = document.getElementById("incoming-popout-stack");
+      if (!stack || stack.classList.contains("hidden")) return;
+
+      const deliveryType = getExplicitDeliveryLabel(order.deliveryMethod);
+      const badge = TePaSync.getDeliveryBadgeInfo(order.deliveryMethod);
+      const methodPillClass = order.deliveryMethod === "upload"
+        ? "bg-sky-100 text-[#0284C7] border-sky-300"
+        : order.deliveryMethod === "gmail"
+        ? "bg-amber-100 text-amber-800 border-amber-300"
+        : "bg-pink-100 text-[#E6007E] border-pink-300";
+
+      const card = document.createElement("div");
+      card.id = "popout-card-" + order.id;
+      card.className = "popout-alert-card popout-glow pointer-events-auto rounded-3xl bg-white border-2 border-[#009FE3] text-slate-900 p-4 shadow-2xl space-y-3";
+
+      const fileBtnHtml = order.file
+        ? `<button onclick="previewOrderFile(${order.id})" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-[11px] font-extrabold transition">👁 Open File</button>`
+        : "";
+
+      card.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#009FE3] animate-ping"></span>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#009FE3]">Incoming Print Order</span>
+            ${order.isRush ? '<span class="px-2 py-0.5 rounded-full bg-[#E6007E] text-white text-[9px] font-extrabold">⚡ RUSH</span>' : ""}
+          </div>
+          <button onclick="dismissPopOutCard(${order.id})" class="text-slate-400 hover:text-slate-800 text-xs font-black">✕</button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="px-3.5 py-2.5 rounded-2xl bg-gradient-to-tr from-[#009FE3] to-[#6366F1] text-white font-extrabold text-xl leading-none shrink-0 shadow-sm">
+            ${TePaSync.escapeHtml(order.ticket)}
+          </div>
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 text-base truncate">${TePaSync.escapeHtml(order.name)}</div>
+            <div class="text-xs text-slate-600 truncate">${TePaSync.escapeHtml(order.serviceTag)} (${order.qty || 1}x) • ₱${Number(order.amount || 0).toFixed(2)}</div>
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${methodPillClass}">
+              ${badge.icon} ${deliveryType}
+            </span>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-700 truncate">${TePaSync.escapeHtml(order.deliveryDetail || "Counter")}</div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="acceptAndCallFromPopOut(${order.id})" class="brand-pill-btn flex-1 py-2 px-3 rounded-xl text-white font-extrabold text-xs transition">
+            ▶ Serve Now
+          </button>
+          ${fileBtnHtml}
+          <button onclick="dismissPopOutCard(${order.id})" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+            OK
+          </button>
+        </div>
+      `;
+
+      stack.prepend(card);
+    }
+
+    function dismissPopOutCard(orderId) {
+      const card = document.getElementById("popout-card-" + orderId);
+      if (card) card.remove();
+      acknowledgeIncomingOrder(orderId);
+      const stack = document.getElementById("incoming-popout-stack");
+      if (!stack || stack.children.length === 0) stopTitleFlash();
+    }
+
+    function acceptAndCallFromPopOut(orderId) {
+      dismissPopOutCard(orderId);
+      callTicket(orderId);
+    }
+
+    async function acknowledgeIncomingOrder(orderId) {
+      const state = TePaSync.getState();
+      const item = (state.items || []).find((i) => i.id === orderId);
+      if (item && !item.acknowledged) {
+        item.acknowledged = true;
+        await TePaSync.saveState(state, "SYNC");
+      }
+    }
+
+    function handleIncomingOrderAlert(order) {
+      const dash = document.getElementById("shop-dashboard");
+      if (!TePaSync.isShopAuthenticated() || !dash || dash.classList.contains("hidden")) return;
+      if (!order || order.source === "Walk-In") return;
+      if ((order.shopKey || "alkim") !== TePaSync.getActiveShop().key) return;
+      if (lastAlertedOrderIds.has(order.id)) return;
+      lastAlertedOrderIds.add(order.id);
+      if (order.ticket) knownOrderTickets.add(order.ticket);
+
+      const stack = document.getElementById("incoming-popout-stack");
+      if (stack) {
+        stack.classList.remove("hidden");
+        stack.classList.add("flex");
+      }
+
+      if (soundEnabled) TePaSync.playOrderChime("new");
+      showInPagePopOutCard(order);
+      showToast(`New Ticket ${order.ticket} — ${order.name}`, `${order.serviceTag || "Print Order"} • ${getExplicitDeliveryLabel(order.deliveryMethod)}`);
+      fireNativeOsNotification(order);
+      startTitleFlash(order);
+      updateFloatingMiniMonitor(order);
+    }
+
+    function checkForNewIncomingOrders(state) {
+      const dash = document.getElementById("shop-dashboard");
+      if (!TePaSync.isShopAuthenticated() || !dash || dash.classList.contains("hidden")) return;
+      const activeShopKey = TePaSync.getActiveShop().key;
+      const items = (state && state.items) || [];
+      items.forEach((item) => {
+        if (!item || item.status !== "Waiting") return;
+        if ((item.shopKey || "alkim") !== activeShopKey) return;
+        if (item.ticket && !knownOrderTickets.has(item.ticket)) {
+          knownOrderTickets.add(item.ticket);
+          handleIncomingOrderAlert(item);
+        }
+      });
+    }
+
+    async function openFloatingMiniMonitor() {
+      if (pipWindow && !pipWindow.closed) {
+        pipWindow.focus();
+        return;
+      }
+      if ("documentPictureInPicture" in window) {
+        try {
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 340, height: 240 });
+          setupPipDocument(pipWindow);
+          updateFloatingMiniMonitor(null);
+          return;
+        } catch (err) {}
+      }
+      pipWindow = window.open("", "TePaPrintMiniMonitor", "width=360,height=260,top=40,left=40,resizable=yes");
+      if (pipWindow) {
+        setupPipDocument(pipWindow);
+        updateFloatingMiniMonitor(null);
+      }
+    }
+
+    function setupPipDocument(win) {
+      const shop = TePaSync.getActiveShop();
+      win.document.open();
+      win.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>${TePaSync.escapeHtml(shop.shortName)} Shop PC Live</title>
+          <style>
+            * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+            body { margin: 0; padding: 12px; background: #F8FAFC; color: #0F172A; }
+            .card { background: #FFFFFF; border: 2px solid #009FE3; border-radius: 16px; padding: 12px; box-shadow: 0 8px 20px rgba(15,23,42,0.08); }
+            .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+            .badge { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #009FE3; }
+            .ticket { font-size: 28px; font-weight: 900; color: #0F172A; line-height: 1.1; }
+            .meta { font-size: 12px; color: #475569; margin-top: 2px; }
+            .alert { margin-top: 10px; padding: 9px 10px; border-radius: 12px; background: #F0F9FF; border: 1px solid #009FE3; font-size: 11px; color: #0F172A; }
+            .btns { display: flex; gap: 6px; margin-top: 10px; }
+            button { flex: 1; border: 0; border-radius: 10px; padding: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
+            .btn-blue { background: #009FE3; color: #fff; }
+            .btn-dark { background: #E2E8F0; color: #0F172A; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="row">
+              <span class="badge">🖨️ ${TePaSync.escapeHtml(shop.shortName)} Shop PC Live</span>
+              <span id="pip-count" style="font-size:11px;font-weight:800;color:#059669;">0 waiting</span>
+            </div>
+            <div style="margin-top:8px;">
+              <div style="font-size:10px;color:#64748B;font-weight:700;">NOW SERVING</div>
+              <div id="pip-serving" class="ticket">---</div>
+              <div id="pip-name" class="meta">Counter Ready</div>
+            </div>
+            <div id="pip-incoming" class="alert" style="display:none;"></div>
+            <div class="btns">
+              <button id="pip-focus-btn" class="btn-blue">Open Shop PC</button>
+              <button id="pip-next-btn" class="btn-dark">▶ Call Next</button>
+            </div>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+      win.document.getElementById("pip-focus-btn").onclick = () => window.focus();
+      win.document.getElementById("pip-next-btn").onclick = () => {
+        const nextWait = getShopItems(TePaSync.getState()).find((i) => i.status === "Waiting");
+        if (nextWait) callTicket(nextWait.id);
+      };
+    }
+
+    function updateFloatingMiniMonitor(incomingOrder) {
+      if (!pipWindow || pipWindow.closed) return;
+      try {
+        const items = getShopItems(TePaSync.getState());
+        const active = items.filter((i) => i.status !== "Completed");
+        const serving = items.find((i) => i.status === "Serving") || items.find((i) => i.status === "Waiting");
+        const doc = pipWindow.document;
+        doc.getElementById("pip-count").textContent = `${active.length} active`;
+        doc.getElementById("pip-serving").textContent = serving ? serving.ticket : "---";
+        doc.getElementById("pip-name").textContent = serving ? `${serving.name} • ${serving.serviceTag}` : "Counter Ready";
+        const incEl = doc.getElementById("pip-incoming");
+        if (incEl && incomingOrder) {
+          const deliveryType = getExplicitDeliveryLabel(incomingOrder.deliveryMethod);
+          incEl.style.display = "block";
+          incEl.innerHTML = `<strong style="color:#0284C7;">🔔 ${TePaSync.escapeHtml(incomingOrder.ticket)} — ${TePaSync.escapeHtml(incomingOrder.name)}</strong><br/>Delivery: <strong>${deliveryType}</strong>`;
+        }
+      } catch (err) {}
+    }
+
+    function switchDashboardShop(shopKey) {
+      if (typeof TePaSync.switchActiveShop === "function") {
+        TePaSync.switchActiveShop(shopKey);
+      }
+      enterAuthenticatedDashboard();
+      const shop = TePaSync.getActiveShop();
+      showToast("Shop Switched", `Now viewing ${shop.name}`);
+    }
+
+    function toggleSoundAlerts() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-toggle-btn").textContent = soundEnabled ? "Chime ON" : "Muted";
+      if (soundEnabled) TePaSync.playOrderChime("call");
+    }
+
+    async function triggerTestIncomingAlert() {
+      if ("Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch (e) {}
+        updateDesktopNotificationUI();
+      }
+      TePaSync.playOrderChime("new");
+      showToast("Alert & Sound Test", "Chime played and pop-out alert triggered!");
+      const shop = TePaSync.getActiveShop();
+      const demo = await TePaSync.submitOrder({
+        shopKey: shop.key,
+        name: "Maria Santos",
+        source: "QR Scan",
+        serviceTag: "Colored Print",
+        qty: 6,
+        isRush: true,
+        deliveryMethod: "gmail",
+        deliveryDetail: "maria.santos@gmail.com",
+        notes: "",
+        file: null,
+        amount: 40
+      });
+      handleIncomingOrderAlert(demo);
+    }
+
+    // =========================================================================
+    // QUEUE ACTIONS & RENDERING
+    // =========================================================================
+    function setQueueFilter(filter) {
+      currentFilter = filter;
+      ["active", "all", "uploads", "completed"].forEach((f) => {
+        const btn = document.getElementById("filter-btn-" + f);
+        if (!btn) return;
+        btn.className = f === filter
+          ? "px-4 py-2 rounded-full bg-[#009FE3] text-white text-xs font-bold transition"
+          : "px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold transition";
+      });
+      renderShopDashboard();
+    }
+
+    function toggleWalkInBar() {
+      document.getElementById("walkin-quick-bar").classList.toggle("hidden");
+    }
+
+    async function addQuickWalkIn(e) {
+      e.preventDefault();
+      const shop = TePaSync.getActiveShop();
+      const name = document.getElementById("walkin-name-input").value.trim() || "Walk-In Customer";
+      const serviceTag = document.getElementById("walkin-service-select").value;
+      const amount = Number(document.getElementById("walkin-amount-input").value || 0);
+
+      const created = await TePaSync.submitOrder({
+        shopKey: shop.key,
+        name,
+        source: "Walk-In",
+        serviceTag,
+        qty: 1,
+        isRush: false,
+        deliveryMethod: "walkin",
+        deliveryDetail: "Counter Walk-In",
+        notes: "",
+        file: null,
+        amount
+      });
+
+      document.getElementById("walkin-name-input").value = "";
+      document.getElementById("walkin-amount-input").value = "";
+      toggleWalkInBar();
+      showToast(`Walk-In ${created.ticket} Added`, `${name} added to queue.`);
+    }
+
+    async function callTicket(id) {
+      const state = TePaSync.getState();
+      const shopKey = TePaSync.getActiveShop().key;
+      let called = null;
+      state.items.forEach((item) => {
+        if ((item.shopKey || "alkim") !== shopKey) return;
+        if (item.status === "Serving") item.status = "Waiting";
+        if (item.id === id) {
+          item.status = "Serving";
+          item.acknowledged = true;
+          called = item;
+        }
+      });
+      if (soundEnabled) TePaSync.playOrderChime("call");
+      await TePaSync.saveState(state, "CALL_TICKET", called);
+      if (called) showToast(`Now Serving ${called.ticket}`, `${called.name} — ${called.serviceTag}`);
+    }
+
+    async function completeTicket(id) {
+      const state = TePaSync.getState();
+      const shopKey = TePaSync.getActiveShop().key;
+      const item = state.items.find((q) => q.id === id);
+      if (!item) return;
+
+      const inputEl = document.getElementById("amount-input-" + id);
+      const enteredAmount = inputEl ? Number(inputEl.value || 0) : Number(item.amount || 0);
+      item.amount = enteredAmount;
+      item.status = "Completed";
+      item.acknowledged = true;
+
+      if (!state.auditLog) state.auditLog = [];
+      state.auditLog.unshift({
+        auditId: "AUD-" + String(Date.now()).slice(-6),
+        shopKey: item.shopKey || shopKey,
+        date: new Date().toISOString().slice(0, 10),
+        time: TePaSync.getCurrentTimestamp(),
+        ticket: item.ticket,
+        customer: item.name,
+        source: item.source,
+        deliveryMethod: item.deliveryMethod || "walkin",
+        deliveryDetail: item.deliveryDetail || "",
+        service: item.serviceTag,
+        amount: enteredAmount,
+        paymentMethod: "Cash / GCash",
+        status: "PAID & COMPLETED"
+      });
+
+      const shopItems = getShopItems(state);
+      const nextWaiting = shopItems.find((q) => q.status === "Waiting");
+      if (nextWaiting && !shopItems.some((q) => q.status === "Serving")) {
+        nextWaiting.status = "Serving";
+      }
+
+      dismissPopOutCard(id);
+      await TePaSync.saveState(state, "COMPLETE_TICKET", item);
+      showToast(`Ticket ${item.ticket} Completed`, `Logged ₱${enteredAmount.toFixed(2)} to Excel Audit.`);
+    }
+
+    async function removeTicket(id) {
+      const state = TePaSync.getState();
+      const target = state.items.find((q) => q.id === id);
+      if (!target) return;
+      state.items = state.items.filter((q) => q.id !== id);
+      dismissPopOutCard(id);
+      await TePaSync.saveState(state, "SYNC");
+      showToast("Ticket Removed", `${target.ticket} removed from queue.`);
+    }
+
+    async function updateRowService(id, val) {
+      const state = TePaSync.getState();
+      const item = state.items.find((q) => q.id === id);
+      if (item) {
+        item.serviceTag = val;
+        await TePaSync.saveState(state, "UPDATE_ITEM");
+      }
+    }
+
+    async function updateRowAmount(id, val) {
+      const state = TePaSync.getState();
+      const item = state.items.find((q) => q.id === id);
+      if (item) {
+        item.amount = Number(val || 0);
+        await TePaSync.saveState(state, "UPDATE_ITEM");
+      }
+    }
+
+    async function previewOrderFile(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item || !item.file) return;
+      const url = await TePaSync.getFileObjectUrl(item.file);
+      if (!url) {
+        showToast("File Unavailable", "Could not retrieve synced file.");
+        return;
+      }
+      document.getElementById("preview-ticket-badge").textContent = `${item.ticket} • ${item.name} • ${TePaSync.formatFileSize(item.file.size)}`;
+      document.getElementById("preview-file-title").textContent = item.file.name;
+      const dlLink = document.getElementById("preview-download-link");
+      dlLink.href = url;
+      dlLink.download = item.file.name;
+      document.getElementById("preview-print-btn").onclick = () => {
+        const win = window.open(url, "_blank");
+        if (win) win.addEventListener("load", () => { try { win.print(); } catch (e) {} });
+      };
+
+      const area = document.getElementById("preview-content-area");
+      const mime = (item.file.type || "").toLowerCase();
+      const lowerName = (item.file.name || "").toLowerCase();
+      if (mime.startsWith("image/") || /\.(png|jpg|jpeg|webp|gif)$/.test(lowerName)) {
+        area.innerHTML = `<img src="${url}" alt="${TePaSync.escapeHtml(item.file.name)}" class="max-h-[68vh] max-w-full rounded-xl shadow-lg object-contain" />`;
+      } else if (mime === "application/pdf" || lowerName.endsWith(".pdf")) {
+        area.innerHTML = `<iframe src="${url}" class="w-full h-[68vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
+      } else {
+        area.innerHTML = `<div class="text-center space-y-3 p-8"><div class="text-5xl">📄</div><div class="text-base font-extrabold text-slate-900">${TePaSync.escapeHtml(item.file.name)}</div><p class="text-xs text-slate-500">Click Download above to open and print.</p></div>`;
+      }
+      document.getElementById("file-preview-modal").classList.remove("hidden");
+    }
+
+    async function previewOrderReceipt(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item || !item.receipt) return;
+      const url = await TePaSync.getFileObjectUrl(item.receipt);
+      if (!url) {
+        showToast("Receipt Unavailable", "Could not retrieve payment screenshot.");
+        return;
+      }
+      document.getElementById("preview-ticket-badge").textContent = `${item.ticket} • ${item.name} — Payment Receipt`;
+      document.getElementById("preview-file-title").textContent = item.receipt.name || "Payment Receipt";
+      const dlLink = document.getElementById("preview-download-link");
+      dlLink.href = url;
+      dlLink.download = item.receipt.name || "payment-receipt.png";
+      document.getElementById("preview-print-btn").onclick = () => {
+        const win = window.open(url, "_blank");
+        if (win) win.addEventListener("load", () => { try { win.print(); } catch (e) {} });
+      };
+      document.getElementById("preview-content-area").innerHTML =
+        `<img src="${url}" alt="Payment Receipt" class="max-h-[68vh] max-w-full rounded-xl shadow-lg object-contain" />`;
+      document.getElementById("file-preview-modal").classList.remove("hidden");
+    }
+
+    async function toggleOrderPaymentStatus(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item) return;
+      const nextStatus = item.paymentStatus === "Paid"
+        ? (item.receipt ? "Receipt Attached" : "Unpaid")
+        : "Paid";
+      await TePaSync.updatePaymentStatus(orderId, nextStatus);
+      showToast("Payment Updated", `${item.ticket} marked as ${nextStatus}`);
+    }
+
+    function callNextWaitingTicket() {
+      const nextItem = getShopItems(TePaSync.getState()).find((i) => i.status === "Waiting");
+      if (nextItem) {
+        callTicket(nextItem.id);
+      } else {
+        showToast("Queue Clear", "No waiting tickets in queue.");
+      }
+    }
+
+    async function downloadOrderFile(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item || !item.file) return;
+      const url = await TePaSync.getFileObjectUrl(item.file);
+      if (!url) return;
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = item.file.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function closeFilePreviewModal() {
+      document.getElementById("file-preview-modal").classList.add("hidden");
+      document.getElementById("preview-content-area").innerHTML = "";
+    }
+
+    function openQrStandeeModal() {
+      const shop = TePaSync.getActiveShop();
+      document.getElementById("standee-shop-logo").src = shop.logo;
+      document.getElementById("standee-url-input").value = TePaSync.getQrPortalUrl(shop.key);
+      refreshStandeeQr();
+      document.getElementById("qr-standee-modal").classList.remove("hidden");
+    }
+
+    function refreshStandeeQr() {
+      const shop = TePaSync.getActiveShop();
+      const url = document.getElementById("standee-url-input").value.trim() || TePaSync.getQrPortalUrl(shop.key);
+      document.getElementById("standee-url-caption").textContent = url;
+      document.getElementById("standee-qr-img").src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(url)}&color=0f172a`;
+    }
+
+    function copyQrUrl() {
+      const url = document.getElementById("standee-url-input").value.trim();
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
+      showToast("Copied QR URL!", url);
+    }
+
+    function closeQrStandeeModal() {
+      document.getElementById("qr-standee-modal").classList.add("hidden");
+    }
+
+    let currentFilteredAuditRows = [];
+
+    function getLocalTodayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function openAuditModal() {
+      const today = getLocalTodayIso();
+      const startEl = document.getElementById("audit-start-date");
+      const endEl = document.getElementById("audit-end-date");
+      if (startEl && !startEl.value) startEl.value = today;
+      if (endEl && !endEl.value) endEl.value = today;
+      renderAuditModal();
+      document.getElementById("audit-modal").classList.remove("hidden");
+    }
+
+    function closeAuditModal() {
+      document.getElementById("audit-modal").classList.add("hidden");
+    }
+
+    async function renderAuditModal() {
+      const shop = TePaSync.getActiveShop();
+      const today = getLocalTodayIso();
+      const startDate = (document.getElementById("audit-start-date") || {}).value || today;
+      const endDate = (document.getElementById("audit-end-date") || {}).value || startDate;
+
+      const log = typeof TePaSync.fetchAuditHistory === "function"
+        ? await TePaSync.fetchAuditHistory(shop.key, startDate, endDate)
+        : getShopAuditLog(TePaSync.getState());
+      currentFilteredAuditRows = Array.isArray(log) ? log : [];
+
+      const tbody = document.getElementById("modal-audit-tbody");
+      const totalSales = currentFilteredAuditRows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const avg = currentFilteredAuditRows.length > 0 ? totalSales / currentFilteredAuditRows.length : 0;
+
+      document.getElementById("modal-audit-sales").textContent = `₱${totalSales.toFixed(2)}`;
+      document.getElementById("modal-audit-count").textContent = currentFilteredAuditRows.length;
+      document.getElementById("modal-audit-avg").textContent = `₱${avg.toFixed(2)}`;
+
+      if (currentFilteredAuditRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No transactions recorded for ${TePaSync.escapeHtml(startDate)} to ${TePaSync.escapeHtml(endDate)}.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = currentFilteredAuditRows.map((entry) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-mono font-bold text-slate-500">${TePaSync.escapeHtml(entry.auditId)}</td>
+          <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${TePaSync.escapeHtml(entry.date ? `${entry.date} ${entry.time}` : entry.time)}</td>
+          <td class="py-2.5 px-3 font-extrabold text-[#009FE3]">${TePaSync.escapeHtml(entry.ticket)}</td>
+          <td class="py-2.5 px-3 font-bold text-slate-900">${TePaSync.escapeHtml(entry.customer)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${getExplicitDeliveryLabel(entry.deliveryMethod)}</td>
+          <td class="py-2.5 px-3 text-slate-600">${TePaSync.escapeHtml(entry.service)}</td>
+          <td class="py-2.5 px-3 font-extrabold text-emerald-700 whitespace-nowrap">₱${Number(entry.amount || 0).toFixed(2)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function exportAuditExcel() {
+      const shop = TePaSync.getActiveShop();
+      const log = currentFilteredAuditRows.length > 0 ? currentFilteredAuditRows : getShopAuditLog(TePaSync.getState());
+      const totalAmount = log.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const startDate = (document.getElementById("audit-start-date") || {}).value || getLocalTodayIso();
+      const endDate = (document.getElementById("audit-end-date") || {}).value || startDate;
+      const todayStr = startDate === endDate ? startDate : `${startDate}_to_${endDate}`;
+      if (typeof XLSX === "undefined") return;
+
+      const wb = XLSX.utils.book_new();
+      const txHeaders = ["Audit ID", "Date", "Time", "Ticket No.", "Customer Name", "Source", "Delivery Method", "File / Contact Detail", "Service Availed", "Amount (PHP)", "Status"];
+      const txData = [
+        [`TEPA-PRINT SYSTEM — ${shop.name.toUpperCase()} AUDIT REPORT`],
+        [`Generated on: ${todayStr} ${TePaSync.getCurrentTimestamp()}`],
+        [],
+        txHeaders
+      ];
+      log.forEach((e) => {
+        txData.push([e.auditId, e.date || todayStr, e.time, e.ticket, e.customer, e.source, getExplicitDeliveryLabel(e.deliveryMethod), e.deliveryDetail || "", e.service, Number(e.amount || 0), e.status || "PAID"]);
+      });
+      txData.push([]);
+      txData.push(["", "", "", "", "", "", "", "", "TOTAL COLLECTED (PHP):", totalAmount, ""]);
+      const wsTx = XLSX.utils.aoa_to_sheet(txData);
+      XLSX.utils.book_append_sheet(wb, wsTx, "Transactions Log");
+      const filename = `TePaPrint_${shop.shortName}_Daily_Audit_${todayStr}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast("Excel Exported!", `Downloaded ${filename}`);
+    }
+
+    function openSettingsModal() {
+      const shop = TePaSync.getActiveShop();
+      const state = TePaSync.getState();
+      const custom = (state.shopCredentials && state.shopCredentials[shop.key]) || (shop.key === "alkim" ? state.ownerCredentials : null);
+      document.getElementById("settings-username").value = (custom && custom.username) ? custom.username : shop.defaultUsername;
+      document.getElementById("settings-password").value = "";
+      document.getElementById("settings-modal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settings-modal").classList.add("hidden");
+    }
+
+    async function saveOwnerCredentials(e) {
+      e.preventDefault();
+      const shop = TePaSync.getActiveShop();
+      const state = TePaSync.getState();
+      if (!state.shopCredentials) state.shopCredentials = {};
+      state.shopCredentials[shop.key] = {
+        username: document.getElementById("settings-username").value.trim(),
+        password: document.getElementById("settings-password").value.trim()
+      };
+      await TePaSync.saveState(state, "SYNC");
+      closeSettingsModal();
+      showToast("Credentials Updated", `Saved login for ${shop.shortName}.`);
+    }
+
+    function openCustomerGmail(rawContact, customerName) {
+      const raw = String(rawContact || "").trim();
+      const emailMatch = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      let query = emailMatch ? emailMatch[0] : raw.replace(/^(?:—\s*)?subject:\s*/i, "").replace(/\s*—\s*subject:.*$/i, "").trim();
+      if (!query) query = String(customerName || "").trim();
+      const url = "https://mail.google.com/mail/u/0/#search/" + encodeURIComponent(query);
+      const win = window.open(url, "tepa_gmail_tab");
+      if (win) win.focus();
+    }
+
+    function openCustomerMessenger(rawContact, customerName) {
+      const cleaned = String(rawContact || "")
+        .replace(/^(?:messenger\s*\/\s*fb|messenger|fb)\s*:\s*/i, "")
+        .trim();
+      const handle = cleaned || String(customerName || "").trim();
+      if (handle && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(handle).catch(() => {});
+      }
+      showToast("Messenger Ready", `Copied "${handle}" — paste in Messenger search`);
+      const win = window.open("https://www.messenger.com/", "tepa_messenger_tab");
+      if (win) win.focus();
+    }
+
+    function openCustomerGmailById(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item) return;
+      openCustomerGmail(item.deliveryDetail || item.contact || item.name || "", item.name || "");
+    }
+
+    function openCustomerMessengerById(orderId) {
+      const item = (TePaSync.getState().items || []).find((i) => i.id === orderId);
+      if (!item) return;
+      openCustomerMessenger(item.deliveryDetail || item.contact || item.name || "", item.name || "");
+    }
+
+    async function resetShopDayQueue() {
+      const shop = TePaSync.getActiveShop();
+      const confirmed = window.confirm(
+        `End today's sales for ${shop.name}?\n\nThis clears today's queue and resets the ticket counter back to #000 (the next order will be #001). Your Excel Audit history stays saved.`
+      );
+      if (!confirmed) return;
+
+      await TePaSync.resetShopDayQueue(shop.key);
+      knownOrderTickets.clear();
+      lastAlertedOrderIds.clear();
+      const stack = document.getElementById("incoming-popout-stack");
+      if (stack) stack.innerHTML = "";
+      stopTitleFlash();
+      renderShopDashboard();
+      showToast("End of Day Reset", `${shop.shortName} queue cleared & reset to #000.`);
+    }
+
+    function renderShopDashboard() {
+      if (!TePaSync.isShopAuthenticated()) return;
+      const state = TePaSync.getState();
+      const queue = getShopItems(state);
+      const shopAudit = getShopAuditLog(state);
+      const activeItems = queue.filter((q) => q.status !== "Completed");
+      const uploadedItems = queue.filter((q) => q.deliveryMethod === "upload" && q.file);
+      const serving = queue.find((q) => q.status === "Serving") || queue.find((q) => q.status === "Waiting");
+      const completedTotal = queue.filter((q) => q.status === "Completed").reduce((sum, q) => sum + Number(q.amount || 0), 0);
+
+      const syncPill = document.getElementById("sync-mode-pill");
+      if (syncPill) {
+        syncPill.textContent = (TePaSync.isCloudMode && TePaSync.isCloudMode())
+          ? "Cloud Live"
+          : TePaSync.isServerMode()
+          ? "LAN Server Live"
+          : "Browser Sync";
+      }
+      syncShopLiveStatusUI();
+
+      document.getElementById("stat-active-count").textContent = activeItems.length;
+      document.getElementById("stat-files-count").textContent = uploadedItems.length;
+      document.getElementById("shop-total-sales").textContent = `₱${completedTotal.toFixed(2)}`;
+      document.getElementById("audit-count-badge").textContent = shopAudit.length;
+
+      document.getElementById("shop-serving-ticket").textContent = serving ? serving.ticket : "000";
+      const idleSub = document.getElementById("shop-serving-idle");
+      if (idleSub) idleSub.classList.toggle("hidden", Boolean(serving));
+      document.getElementById("shop-serving-name").textContent = serving ? serving.name : "No active customer";
+      const hasWaiting = queue.some((q) => q.status === "Waiting");
+      const callNextBtnHtml = hasWaiting
+        ? `<button onclick="callNextWaitingTicket()" class="px-4 py-2.5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-extrabold transition inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Call Next</span></button>`
+        : "";
+      if (serving) {
+        const badge = TePaSync.getDeliveryBadgeInfo(serving.deliveryMethod);
+        const contactVal = serving.deliveryDetail || serving.contact || serving.name || "";
+        const ch = String(serving.deliveryMethod || serving.method || serving.delivery || serving.source || "").toLowerCase();
+        let quickLinkHtml = "";
+        if (ch.includes("gmail")) {
+          quickLinkHtml = `<button type="button" onclick="openCustomerGmailById(${serving.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition cursor-pointer">Open Gmail (1 Tab)</button>`;
+        } else if (ch.includes("messenger")) {
+          quickLinkHtml = `<button type="button" onclick="openCustomerMessengerById(${serving.id})" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-[11px] font-bold transition cursor-pointer">Open Messenger (1 Tab)</button>`;
+        }
+        const servingNotesHtml = serving.notes
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-sky-50 text-[#0284C7] border border-sky-200 text-[10px] font-bold">${TePaSync.escapeHtml(serving.notes)}</span>`
+          : "";
+        document.getElementById("shop-serving-meta").innerHTML = `
+          <svg class="w-3.5 h-3.5 text-[#009FE3] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span>${TePaSync.escapeHtml(getExplicitDeliveryLabel(serving.deliveryMethod))}: ${TePaSync.escapeHtml(contactVal || "Counter")} • ${TePaSync.escapeHtml(serving.serviceTag)} (${serving.qty || 1}x)</span>
+          ${servingNotesHtml}
+          ${quickLinkHtml}
+        `;
+        document.getElementById("now-serving-actions").innerHTML = `
+          ${serving.file ? `<button id="shop-serving-open-btn" onclick="previewOrderFile(${serving.id})" class="px-4 py-2.5 rounded-full bg-white hover:bg-slate-50 text-[#0284C7] border border-slate-200 text-xs font-extrabold transition">Open File</button>` : ""}
+          ${serving.receipt ? `<button onclick="previewOrderReceipt(${serving.id})" class="px-4 py-2.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-xs font-extrabold transition">View Receipt</button>` : ""}
+          <button onclick="completeTicket(${serving.id})" class="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg><span>Mark Done</span></button>
+          ${callNextBtnHtml}
+        `;
+      } else {
+        document.getElementById("shop-serving-meta").textContent = "Counter Ready";
+        document.getElementById("now-serving-actions").innerHTML = callNextBtnHtml;
+      }
+
+      const searchQ = (document.getElementById("queue-search-input").value || "").trim().toLowerCase();
+      let filtered = queue.slice();
+      if (currentFilter === "active") filtered = filtered.filter((q) => q.status !== "Completed");
+      else if (currentFilter === "uploads") filtered = filtered.filter((q) => q.deliveryMethod === "upload");
+      else if (currentFilter === "completed") filtered = filtered.filter((q) => q.status === "Completed");
+      if (searchQ) {
+        filtered = filtered.filter((q) =>
+          [q.ticket, q.name, q.serviceTag, q.deliveryDetail].join(" ").toLowerCase().includes(searchQ)
+        );
+      }
+
+      document.getElementById("shop-row-count").textContent = `${filtered.length} Shown / ${queue.length} Total`;
+      const tbody = document.getElementById("shop-queue-tbody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 font-bold">No print tickets match this view.</td></tr>`;
+        updateFloatingMiniMonitor(null);
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => {
+        const isServing = item.status === "Serving";
+        const isCompleted = item.status === "Completed";
+        const deliveryLabel = getExplicitDeliveryLabel(item.deliveryMethod);
+        const pillCls = item.deliveryMethod === "upload"
+          ? "bg-sky-50 text-[#0284C7] border-sky-200"
+          : item.deliveryMethod === "gmail"
+          ? "bg-amber-50 text-amber-800 border-amber-200"
+          : item.deliveryMethod === "messenger"
+          ? "bg-pink-50 text-[#E6007E] border-pink-200"
+          : "bg-slate-100 text-slate-700 border-slate-200";
+
+        const statusBadge = isCompleted
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-700">Completed</span>`
+          : isServing
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-100 text-[#009FE3] animate-pulse">Serving</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800">Waiting</span>`;
+
+        const baseLabels = [
+          ...TePaSync.SERVICES.map((opt) => opt.label),
+          "Xerox / Photocopy",
+          "Photo / ID Prints",
+          "Book Binding",
+          "Lamination",
+          "Tarpaulin",
+          "Vinyl Stickers",
+          "Mugs",
+          "Counter Inquiry"
+        ];
+        if (item.serviceTag && !baseLabels.includes(item.serviceTag)) {
+          baseLabels.unshift(item.serviceTag);
+        }
+        const uniqueServiceLabels = Array.from(new Set(baseLabels));
+        const serviceOptions = uniqueServiceLabels.map((lbl) =>
+          `<option value="${TePaSync.escapeHtml(lbl)}" ${item.serviceTag === lbl ? "selected" : ""}>${TePaSync.escapeHtml(lbl)}</option>`
+        ).join("");
+
+        const telMatch = String(item.notes || "").match(/Tel:\s*([^•]+)/i);
+        const customerPhone = String(item.contactNumber || (telMatch ? telMatch[1] : "")).trim();
+        const payMatch = String(item.notes || "").match(/Pay:\s*(GCash|GoTyme|Cash|Other)/i);
+        const payMethod = payMatch ? payMatch[1] : "";
+        const payBadgeCls = payMethod.toLowerCase() === "gcash"
+          ? "bg-sky-50 text-[#0284C7] border-sky-200"
+          : payMethod.toLowerCase() === "gotyme"
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : "bg-slate-100 text-slate-700 border-slate-200";
+        const payBadgeHtml = payMethod
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${payBadgeCls}">${TePaSync.escapeHtml(payMethod)}</span>`
+          : "";
+
+        let deliveryHtml = "";
+        if (item.deliveryMethod === "upload" && item.file) {
+          deliveryHtml = `
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${pillCls}">
+                Uploaded File: ${TePaSync.escapeHtml(item.file.name)}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="previewOrderFile(${item.id})" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0284C7] text-[10px] font-extrabold border border-sky-200 transition">Preview / Print</button>
+                <button onclick="downloadOrderFile(${item.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition">Download</button>
+              </div>
+            </div>
+          `;
+        } else {
+          const ch = String(item.deliveryMethod || item.method || item.delivery || item.source || "").toLowerCase();
+          let actionLink = "";
+          if (ch.includes("gmail")) {
+            actionLink = `<button type="button" onclick="openCustomerGmailById(${item.id})" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition cursor-pointer">Open Gmail (1 Tab) ↗</button>`;
+          } else if (ch.includes("messenger")) {
+            actionLink = `<button type="button" onclick="openCustomerMessengerById(${item.id})" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200 text-[11px] font-bold transition cursor-pointer">Open Messenger (1 Tab) ↗</button>`;
+          }
+          deliveryHtml = `
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${pillCls}">
+                ${deliveryLabel}
+              </span>
+              ${item.deliveryDetail ? `<div class="text-[11px] text-slate-600 font-semibold break-all">${TePaSync.escapeHtml(item.deliveryDetail)}</div>` : ""}
+              ${actionLink}
+            </div>
+          `;
+        }
+
+        const actionButtons = isCompleted
+          ? `<span class="text-[11px] text-slate-400 font-bold">Audited</span>`
+          : isServing
+          ? `<button onclick="completeTicket(${item.id})" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Done</button>`
+          : `
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="callTicket(${item.id})" class="px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#009FE3] border border-sky-200 text-xs font-extrabold transition">Serve</button>
+              <button onclick="completeTicket(${item.id})" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Done</button>
+              <button onclick="removeTicket(${item.id})" class="px-2 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold transition" title="Remove">✕</button>
+            </div>
+          `;
+
+        return `
+          <tr class="${isServing ? "bg-sky-50/60" : isCompleted ? "bg-slate-50/50 opacity-75" : "hover:bg-slate-50"}">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-extrabold text-slate-900 text-sm">${TePaSync.escapeHtml(item.ticket)}</div>
+              ${item.isRush ? '<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-pink-100 text-[#E6007E] text-[9px] font-extrabold">RUSH</span>' : ""}
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${TePaSync.escapeHtml(item.name)}</div>
+              ${customerPhone ? `<div class="text-[11px] font-semibold text-slate-600">${TePaSync.escapeHtml(customerPhone)}</div>` : ""}
+              <div class="text-[11px] text-slate-400">${TePaSync.escapeHtml(item.source)} • ${TePaSync.escapeHtml(item.timestamp)}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">${deliveryHtml}</td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-1.5">
+                <select onchange="updateRowService(${item.id}, this.value)" ${isCompleted ? "disabled" : ""} class="max-w-[210px] px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white text-slate-800">
+                  ${serviceOptions}
+                </select>
+                <span class="text-xs font-bold text-slate-500">×${item.qty || 1}</span>
+              </div>
+              ${(item.notes || payBadgeHtml) ? `<div class="mt-1 flex flex-wrap items-center gap-1.5">${payBadgeHtml}${item.notes ? `<span class="text-[10px] font-semibold text-slate-500 leading-snug">${TePaSync.escapeHtml(item.notes)}</span>` : ""}</div>` : ""}
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-extrabold text-slate-900">
+                <span>₱</span>
+                <input id="amount-input-${item.id}" type="number" value="${item.amount || ""}" placeholder="0" ${isCompleted ? "disabled" : ""} oninput="updateRowAmount(${item.id}, this.value)" class="w-14 bg-transparent text-right font-extrabold focus:outline-none" />
+              </div>
+              <div class="mt-1">
+                <button
+                  type="button"
+                  onclick="toggleOrderPaymentStatus(${item.id})"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold transition cursor-pointer ${
+                    item.paymentStatus === "Paid"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                      : item.receipt
+                      ? "bg-sky-50 text-[#0284C7] border-sky-200 hover:bg-sky-100"
+                      : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                  }"
+                >
+                  ${item.paymentStatus === "Paid" ? "Paid" : item.receipt ? "Receipt" : "Unpaid"}
+                </button>
+                ${item.receipt ? `<button type="button" onclick="previewOrderReceipt(${item.id})" class="mt-1 block px-2 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 text-[10px] font-extrabold transition">View Receipt</button>` : ""}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">${actionButtons}</td>
+          </tr>
+        `;
+      }).join("");
+
+      updateFloatingMiniMonitor(null);
+    }
+
+    function showToast(title, message) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto max-w-sm bg-white border border-slate-200 rounded-2xl shadow-xl p-4 space-y-1 transition-all duration-300";
+      toast.innerHTML = `
+        <div class="text-xs font-extrabold text-slate-900">${TePaSync.escapeHtml(title)}</div>
+        <div class="text-xs text-slate-600 leading-snug">${TePaSync.escapeHtml(message)}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function initPageLogoCurtain() {
+      const curtain = document.getElementById("page-logo-curtain");
+      if (curtain) {
+        setTimeout(() => {
+          curtain.classList.add("opacity-0", "pointer-events-none");
+          setTimeout(() => curtain.classList.add("hidden"), 300);
+        }, 350);
+      }
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest('a[href*="index.html"]');
+        if (!link || link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const href = link.getAttribute("href");
+        if (curtain) {
+          curtain.classList.remove("hidden", "opacity-0", "pointer-events-none");
+        }
+        setTimeout(() => { window.location.href = href; }, 300);
+      });
+    }
+
+    function unlockAudioAndNotificationsOnce() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        }
+      } catch (e) {}
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().then(() => updateDesktopNotificationUI()).catch(() => {});
+      }
+    }
+
+    document.addEventListener("pointerdown", unlockAudioAndNotificationsOnce, { once: true });
+    document.addEventListener("keydown", unlockAudioAndNotificationsOnce, { once: true });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      initPageLogoCurtain();
+      TePaSync.subscribe((state, eventType, payload) => {
+        if (!TePaSync.isShopAuthenticated()) return;
+        renderShopDashboard();
+        if (eventType === "NEW_ORDER" && payload) {
+          handleIncomingOrderAlert(payload);
+        }
+        checkForNewIncomingOrders(state);
+      });
+
+      window.addEventListener("storage", () => {
+        if (!TePaSync.isShopAuthenticated()) return;
+        const latestState = TePaSync.getState();
+        renderShopDashboard();
+        checkForNewIncomingOrders(latestState);
+      });
+
+      await TePaSync.init();
+      if (TePaSync.isShopAuthenticated()) {
+        enterAuthenticatedDashboard();
+      } else {
+        document.getElementById("shop-dashboard").classList.add("hidden");
+        document.getElementById("login-gate").classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

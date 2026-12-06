@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TePa-Print — Campus Print Storefront &amp; Digital FIFO Queue</title>
+  <link rel="icon" type="image/png" href="assets/tepa-print-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- PURE LOGO BRAND INTRO PRELOADER                                       -->
+  <!-- ===================================================================== -->
+  <div id="intro-preloader" class="fixed inset-0 z-50 flex flex-col items-center justify-center transition-all duration-500" style="background: linear-gradient(135deg, #bae6fd 0%, #f0f9ff 38%, #fdf2f8 72%, #fef3c7 100%) !important;">
+    <img
+      src="assets/tepa-print-logo.png"
+      alt="TePa-Print System Logo"
+      class="intro-emblem-pop w-44 h-44 sm:w-56 sm:h-56 object-contain mx-auto"
+    />
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Floating Pill Navigation Header (Storefront Only + Links to Separate QR & Shop PC Systems) -->
+  <header class="sticky top-3 z-40 px-4 sm:px-6">
+    <div class="max-w-7xl mx-auto bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-sm rounded-full px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white border-2 border-[#009FE3] flex items-center justify-center p-1 shadow-2xs shrink-0 overflow-hidden">
+          <img src="assets/tepa-print-logo.png" alt="TePa-Print Logo" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <span class="font-display font-extrabold text-slate-900 text-base tracking-tight block leading-tight">TePa-Print</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3] block">Campus Storefront</span>
+        </div>
+      </a>
+
+      <!-- Storefront Anchor Links -->
+      <div class="hidden lg:flex items-center gap-6 text-xs font-bold text-slate-600">
+        <a href="#how-it-works-section" class="hover:text-slate-900 transition">How It Works</a>
+        <a href="#partner-shops-section" class="hover:text-slate-900 transition">Partner Shops</a>
+        <a href="#location-map-section" class="hover:text-slate-900 transition">Location &amp; Map</a>
+        <a href="#contact-us-section" class="hover:text-slate-900 transition">Contact Us</a>
+      </div>
+
+      <!-- Separate System Entry Actions -->
+      <nav class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-full border border-slate-200/80">
+        <a
+          id="active-ticket-header-pill"
+          href="qr.html"
+          class="hidden px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs transition items-center gap-1 shrink-0"
+        >
+          <span>Active Ticket →</span>
+        </a>
+        <a
+          href="qr.html"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#009FE3] hover:bg-[#0284C7] text-white shadow-xs transition inline-flex items-center gap-1.5 shrink-0"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+          <span>QR Ticket Portal</span>
+        </a>
+        <a
+          href="shop.html"
+          class="px-3 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 transition inline-flex items-center gap-1.5 shrink-0"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span class="hidden sm:inline">Shop Login</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- PUBLIC STOREFRONT HOMEPAGE ONLY                                       -->
+  <!-- ===================================================================== -->
+  <main id="view-store" class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+
+    <!-- Hero Bento Card with Mobile Phone Showcase & Staggered Fade-Up Reveals -->
+    <section class="qrq-bento rounded-3xl px-6 sm:px-10 pt-4 sm:pt-6 pb-8 relative overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Copy + Highlighted Horizontal QR Card -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="hero-reveal-1 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200 text-xs font-extrabold text-[#009FE3] uppercase tracking-wider">
+            <span>FIFO TECH • Digital Queue &amp; Ordering Portal</span>
+          </div>
+
+          <h1 class="hero-reveal-2 text-2xl sm:text-5xl font-extrabold text-slate-900 leading-[1.15]">
+            Skip the counter crowd.<br />
+            <span class="hero-rotator-mask">
+              <span class="hero-rotator-track">
+                <span class="hero-rotator-item cmyk-gradient-text bg-gradient-to-r from-[#009FE3] via-[#E6007E] to-[#FACC15] bg-clip-text text-transparent">Get printed before you arrive.</span>
+                <span class="hero-rotator-item cmyk-gradient-text bg-gradient-to-r from-[#009FE3] via-[#E6007E] to-[#FACC15] bg-clip-text text-transparent">for students &amp; campus shops.</span>
+                <span class="hero-rotator-item cmyk-gradient-text bg-gradient-to-r from-[#009FE3] via-[#E6007E] to-[#FACC15] bg-clip-text text-transparent">fast, contactless &amp; fair.</span>
+                <span class="hero-rotator-item cmyk-gradient-text bg-gradient-to-r from-[#009FE3] via-[#E6007E] to-[#FACC15] bg-clip-text text-transparent" aria-hidden="true">Get printed before you arrive.</span>
+              </span>
+            </span>
+          </h1>
+
+          <p class="hero-reveal-3 text-slate-600 text-sm sm:text-base max-w-xl leading-relaxed">
+            Built for campus print shops. Upload files directly or tag your Gmail/Messenger order to claim a strict FIFO ticket before you walk in.
+          </p>
+
+          <!-- Pill CTA Buttons -->
+          <div class="hero-reveal-4 flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+            <a href="#partner-shops-section" class="brand-pill-btn px-6 py-3.5 rounded-full text-white text-sm font-bold transition inline-flex items-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+              <span>Choose a Shop &amp; Order</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+            <a
+              href="qr.html"
+              class="px-6 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition inline-flex items-center gap-2 shadow-xs"
+            >
+              <svg class="w-4 h-4 text-[#009FE3]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+              <span>Open Counter QR Portal</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+          </div>
+
+          <!-- Highlighted Horizontal CMYK QR Card -->
+          <div
+            class="hero-reveal-4 mt-5 mx-auto lg:mx-0 w-full max-w-md flex flex-col sm:flex-row items-center gap-4 p-5 sm:p-6 rounded-3xl border border-sky-200 shadow-sm"
+            style="background: linear-gradient(135deg, rgba(0, 159, 227, 0.12) 0%, rgba(255, 255, 255, 0.95) 52%, rgba(230, 0, 126, 0.12) 100%);"
+          >
+            <a href="qr.html" class="bg-white p-3 rounded-2xl shadow-sm border border-white shrink-0 hover:scale-[1.02] transition">
+              <img id="hero-qr-img" src="" alt="QR Portal" class="w-36 h-36 sm:w-44 sm:h-44 object-contain block" />
+            </a>
+            <div class="text-center sm:text-left space-y-1.5">
+              <div class="font-extrabold text-base text-slate-900">See it in action</div>
+              <p class="text-xs text-slate-600 max-w-[210px] leading-snug">Scan with your phone or click to join the live queue.</p>
+              <a
+                href="qr.html"
+                class="inline-flex items-center gap-1 mt-1 px-3.5 py-1.5 rounded-full bg-white hover:bg-slate-900 text-[#009FE3] hover:text-white text-xs font-extrabold shadow-2xs transition"
+              >
+                Open QR Portal →
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Solo Centered 3D iPhone Mockup -->
+        <div class="hero-reveal-4 lg:col-span-5 flex justify-center items-center w-full pt-2 lg:pt-0">
+          <div class="iphone-3d-stage shrink-0">
+            <div class="iphone-3d-body w-[285px] sm:w-[320px]">
+              <!-- Physical Protruding Side Buttons -->
+              <span class="iphone-btn-left-action" aria-hidden="true"></span>
+              <span class="iphone-btn-left-vol1" aria-hidden="true"></span>
+              <span class="iphone-btn-left-vol2" aria-hidden="true"></span>
+              <span class="iphone-btn-right-power" aria-hidden="true"></span>
+
+              <!-- Matte-Black Inner Glass Bezel -->
+              <div class="iphone-bezel">
+                <div class="iphone-screen min-h-[540px] sm:min-h-[590px] flex flex-col">
+                  <!-- Diagonal Glass Sheen Overlay -->
+                  <div class="iphone-glass-sheen" aria-hidden="true"></div>
+
+                  <!-- iOS Status Bar + Dynamic Island -->
+                  <div class="px-5 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold text-slate-900 relative z-10">
+                    <span class="tracking-tight">9:41</span>
+                    <div class="w-24 h-[20px] bg-slate-950 rounded-full flex items-center justify-end pr-2 shadow-inner">
+                      <span class="w-2.5 h-2.5 rounded-full bg-blue-950 ring-1 ring-blue-400/40"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-900">
+                      <svg class="w-3.5 h-2.5" viewBox="0 0 16 12" fill="currentColor"><rect x="1" y="8" width="2.5" height="4" rx="0.6"/><rect x="5" y="5.5" width="2.5" height="6.5" rx="0.6"/><rect x="9" y="3" width="2.5" height="9" rx="0.6"/><rect x="13" y="0.5" width="2.5" height="11.5" rx="0.6"/></svg>
+                      <svg class="w-3.5 h-2.5" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4.2 7a5.8 5.8 0 0 1 7.6 0"/><circle cx="8" cy="10.2" r="1.1" fill="currentColor" stroke="none"/></svg>
+                      <svg class="w-4 h-2.5" viewBox="0 0 22 12" fill="none"><rect x="1" y="1.5" width="17" height="9" rx="2.2" stroke="currentColor" stroke-width="1.4"/><rect x="3" y="3.5" width="13" height="5" rx="1" fill="currentColor"/><rect x="19" y="4" width="2" height="4" rx="0.8" fill="currentColor"/></svg>
+                    </div>
+                  </div>
+
+                  <!-- Screen Body -->
+                  <div class="flex-1 px-5 pt-3 pb-4 flex flex-col justify-between bg-gradient-to-b from-sky-50/75 via-white to-white relative z-10">
+                    <div>
+                      <div class="w-full flex items-center gap-2 bg-slate-100/90 border border-slate-200/80 rounded-2xl p-1.5 shadow-2xs">
+                        <div class="flex-1 h-14 bg-white rounded-xl border border-slate-200/70 px-3 py-1.5 flex items-center justify-center overflow-hidden">
+                          <img id="phone-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="w-full h-full object-contain" />
+                        </div>
+                        <button
+                          type="button"
+                          id="phone-next-shop-btn"
+                          onclick="cyclePhonePreviewShop()"
+                          class="h-14 px-3 rounded-xl bg-slate-900 hover:bg-[#009FE3] text-white flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold uppercase tracking-wider shadow-xs transition cursor-pointer shrink-0"
+                        >
+                          <img id="phone-next-shop-logo" src="assets/GCL.jpg" alt="Next Shop" class="w-5 h-5 rounded-md object-cover border border-white/25" />
+                          <span id="phone-next-shop-label">Next ▸</span>
+                        </button>
+                      </div>
+                      <div id="phone-shop-name" class="text-xs font-extrabold text-slate-700 text-center mt-1.5 truncate">Alkim Printing Services</div>
+                    </div>
+
+                    <!-- Enlarged Centered CMYK Circular Progress Ring -->
+                    <div class="flex justify-center py-4">
+                      <div class="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full p-[6px] shadow-lg" style="background: conic-gradient(from 180deg, #009FE3 0deg, #6366F1 120deg, #E6007E 235deg, #F5B800 310deg, #009FE3 360deg);">
+                        <div class="w-full h-full rounded-full bg-white flex flex-col items-center justify-center text-center px-3">
+                          <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3]">Now Serving</span>
+                          <div id="phone-now-serving" class="text-4xl sm:text-5xl font-black text-slate-900 tracking-tight leading-tight font-display">#002</div>
+                          <div class="text-xs font-semibold text-slate-500 mt-1">
+                            <span id="phone-queue-count">2</span> active • <span id="phone-wait-est">~6 mins</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="space-y-3">
+                      <a
+                        id="phone-claim-link"
+                        href="qr.html?shop=alkim"
+                        class="brand-pill-btn block text-center w-full py-3.5 rounded-full text-white text-sm font-extrabold transition"
+                      >
+                        Claim Mobile Ticket
+                      </a>
+                      <div class="pt-1 flex justify-center">
+                        <span class="w-28 h-1 rounded-full bg-slate-900/25"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bold Solid CMYK 4-Card Feature Grid -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-3xl bg-[#1E3A8A] text-white p-6 shadow-xl flex flex-col justify-between min-h-[240px] space-y-4 transition hover:-translate-y-1">
+        <div class="space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 text-white border border-white/25 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </div>
+          <h3 class="font-extrabold text-white text-lg">Strict FIFO Order</h3>
+          <p class="text-xs text-white/85 leading-relaxed">Sequential queue tickets for every walk-in and online order.</p>
+        </div>
+        <a href="#partner-shops-section" class="bg-white text-slate-900 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 self-start mt-auto hover:bg-slate-100 transition">
+          <span>View Shops</span><span>→</span>
+        </a>
+      </div>
+
+      <div class="rounded-3xl bg-[#009FE3] text-white p-6 shadow-xl flex flex-col justify-between min-h-[240px] space-y-4 transition hover:-translate-y-1">
+        <div class="space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 text-white border border-white/25 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <h3 class="font-extrabold text-white text-lg">2-Second QR &amp; Upload</h3>
+          <p class="text-xs text-white/90 leading-relaxed">Upload files or tag Gmail and Messenger from any phone.</p>
+        </div>
+        <a href="qr.html" class="bg-white text-slate-900 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 self-start mt-auto hover:bg-slate-100 transition">
+          <span>Open QR Portal</span><span>→</span>
+        </a>
+      </div>
+
+      <div class="rounded-3xl bg-[#E6007E] text-white p-6 shadow-xl flex flex-col justify-between min-h-[240px] space-y-4 transition hover:-translate-y-1">
+        <div class="space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 text-white border border-white/25 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <h3 class="font-extrabold text-white text-lg">Live Crowd &amp; Maps</h3>
+          <p class="text-xs text-white/90 leading-relaxed">Check live wait times and campus pins before walking over.</p>
+        </div>
+        <a href="#location-map-section" class="bg-white text-slate-900 font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 self-start mt-auto hover:bg-slate-100 transition">
+          <span>Explore Map</span><span>→</span>
+        </a>
+      </div>
+
+      <div class="rounded-3xl bg-[#F5B800] text-slate-950 p-6 shadow-xl flex flex-col justify-between min-h-[240px] space-y-4 transition hover:-translate-y-1">
+        <div class="space-y-3">
+          <div class="w-11 h-11 rounded-2xl bg-slate-950/10 text-slate-950 border border-slate-950/15 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <h3 class="font-extrabold text-slate-950 text-lg">Instant PC Pop-Out</h3>
+          <p class="text-xs text-slate-900/85 leading-relaxed">Incoming orders pop onto the Shop PC over any tab.</p>
+        </div>
+        <a href="shop.html" class="bg-slate-950 text-white font-bold text-xs px-4 py-2 rounded-full inline-flex items-center gap-1.5 self-start mt-auto hover:bg-slate-800 transition">
+          <span>Shop Login</span><span>→</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Sleek Obsidian CMYK Dark Mode "How TePa-Print Works In 5 Steps" Section -->
+    <section
+      id="how-it-works-section"
+      class="rounded-3xl bg-[#0B0F17] text-white border border-[#1E293B] shadow-lg relative overflow-hidden p-6 sm:p-10 space-y-8"
+    >
+      <div class="relative z-10 text-center space-y-1.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#009FE3] block">HOW IT WORKS • 5-STEP WORKFLOW</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">How TePa-Print Works In 5 Steps</h2>
+      </div>
+
+      <div class="relative z-10 max-w-3xl mx-auto">
+        <div class="hidden sm:block absolute top-9 left-10 right-10 h-[1px] bg-[#1E293B]"></div>
+        <div class="relative grid grid-cols-5 gap-2 text-center">
+          <button onclick="selectProcessStep(0)" id="step-node-0" class="step-node flex flex-col items-center gap-2 group">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3]">Shop</span>
+            <div class="step-circle w-11 h-11 rounded-full bg-[#009FE3] text-white flex items-center justify-center transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/></svg>
+            </div>
+          </button>
+          <button onclick="selectProcessStep(1)" id="step-node-1" class="step-node flex flex-col items-center gap-2 group">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Specs</span>
+            <div class="step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#1E293B] text-slate-300 flex items-center justify-center transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+          </button>
+          <button onclick="selectProcessStep(2)" id="step-node-2" class="step-node flex flex-col items-center gap-2 group">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">QR &amp; File</span>
+            <div class="step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#1E293B] text-slate-300 flex items-center justify-center transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h7v7h-7z"/></svg>
+            </div>
+          </button>
+          <button onclick="selectProcessStep(3)" id="step-node-3" class="step-node flex flex-col items-center gap-2 group">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">PC Alert</span>
+            <div class="step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#1E293B] text-slate-300 flex items-center justify-center transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+          </button>
+          <button onclick="selectProcessStep(4)" id="step-node-4" class="step-node flex flex-col items-center gap-2 group">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Audit</span>
+            <div class="step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#1E293B] text-slate-300 flex items-center justify-center transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="relative z-10 flex items-center gap-3">
+        <button onclick="stepProcess(-1)" title="Previous Step" class="hidden sm:flex w-10 h-10 rounded-full bg-[#111827] border border-[#1E293B] hover:bg-slate-800 text-slate-200 items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div class="flex-1 rounded-2xl bg-[#111827] border border-[#1E293B] text-white overflow-hidden">
+          <div class="grid grid-cols-4 h-1 w-full">
+            <div class="bg-[#009FE3]"></div>
+            <div class="bg-[#E6007E]"></div>
+            <div class="bg-[#FACC15]"></div>
+            <div class="bg-[#334155]"></div>
+          </div>
+          <div class="p-6 sm:p-8 max-w-3xl mx-auto space-y-4">
+            <span id="step-badge" class="inline-block px-3 py-1 rounded-full bg-sky-500/15 text-[#38BDF8] border border-sky-500/30 text-[10px] font-extrabold uppercase tracking-wider"></span>
+            <h3 id="step-title" class="text-xl sm:text-2xl font-extrabold text-white"></h3>
+            <p id="step-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            <ul id="step-bullets" class="space-y-2 text-xs text-slate-300"></ul>
+            <div class="pt-1">
+              <a href="#partner-shops-section" class="brand-pill-btn px-5 py-2.5 rounded-full text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+                <span>Choose a Shop &amp; Order</span>
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+        <button onclick="stepProcess(1)" title="Next Step" class="hidden sm:flex w-10 h-10 rounded-full bg-[#111827] border border-[#1E293B] hover:bg-slate-800 text-slate-200 items-center justify-center shrink-0 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Partner Print Shops (Alkim + GCL Printing USTP + Add Shop) -->
+    <section
+      id="partner-shops-section"
+      class="rounded-[2rem] p-6 sm:p-8 lg:p-10 border border-sky-200/80 shadow-xs space-y-6"
+      style="background: linear-gradient(135deg, rgba(0, 159, 227, 0.08) 0%, rgba(255, 255, 255, 0.96) 50%, rgba(230, 0, 126, 0.08) 100%);"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Partner Print Shops</h2>
+          <p class="text-xs text-slate-600">Click a partner shop below to reveal its print rates and submit an online print request.</p>
+        </div>
+        <a
+          href="https://www.facebook.com/profile.php?id=61595468135556"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-bold text-[#009FE3] hover:border-[#009FE3] transition"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+          <span>Official TePa-Print Facebook Page</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Shop 1: Alkim Printing Services -->
+        <div
+          id="shop-card-alkim"
+          onclick="selectPartnerShop('alkim')"
+          class="qrq-bento cursor-pointer rounded-3xl border border-slate-200 hover:border-[#009FE3] p-6 sm:p-7 flex flex-col justify-between space-y-5 transition"
+        >
+          <div class="space-y-3.5">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-center gap-3.5">
+                <img src="assets/Alkims.jpg" alt="Alkim Printing Services" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-white shadow-2xs shrink-0" />
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-sky-50 text-[#009FE3] border border-sky-200 text-[9px] font-extrabold uppercase tracking-wider">Campus Gate Partner</span>
+                  <h3 class="font-extrabold text-slate-900 text-lg sm:text-xl leading-tight mt-0.5">Alkim Printing Services</h3>
+                </div>
+              </div>
+              <span id="card-alkim-badge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold shrink-0">
+                2 in line
+              </span>
+            </div>
+
+            <p class="text-xs text-slate-600 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#009FE3] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>Lapasan, CDO • <a href="https://maps.app.goo.gl/Aa5UiQDuhV3Y6NfN7" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-[#009FE3] hover:underline">Google Maps Pin ↗</a></span>
+            </p>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="card-alkim-status-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full dot-3d-green shrink-0"></span>
+                <span>Open Now • 7:30 AM – 7:00 PM</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-end">
+            <span class="brand-pill-btn px-4 py-2 rounded-full text-white text-xs font-bold transition">
+              View Rates &amp; Order →
+            </span>
+          </div>
+        </div>
+
+        <!-- Shop 2: GCL Printing USTP -->
+        <div
+          id="shop-card-gcl"
+          onclick="selectPartnerShop('gcl')"
+          class="qrq-bento cursor-pointer rounded-3xl border border-slate-200 hover:border-red-500 p-6 sm:p-7 flex flex-col justify-between space-y-5 transition"
+        >
+          <div class="space-y-3.5">
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="flex items-center gap-3.5">
+                <img src="assets/GCL.jpg" alt="GCL Printing USTP" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-slate-950 shadow-2xs shrink-0" />
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[9px] font-extrabold uppercase tracking-wider">Inside Campus Partner</span>
+                  <h3 class="font-extrabold text-slate-900 text-lg sm:text-xl leading-tight mt-0.5">GCL Printing USTP</h3>
+                </div>
+              </div>
+              <span id="card-gcl-badge" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold shrink-0">
+                2 in line
+              </span>
+            </div>
+
+            <p class="text-xs text-slate-600 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-red-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <span>USTP Bldg. 28 • <a href="https://www.google.com/maps/search/?api=1&query=8.486052850161471,124.6561799192631" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-red-600 hover:underline">Google Maps Pin ↗</a></span>
+            </p>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="card-gcl-status-pill" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full dot-3d-green shrink-0"></span>
+                <span>Open Now • 8:00 AM – 6:30 PM</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-end">
+            <span class="brand-pill-btn px-4 py-2 rounded-full text-white text-xs font-bold transition">
+              View Rates &amp; Order →
+            </span>
+          </div>
+        </div>
+
+        <!-- Card 3: + Add Your Print Shop -->
+        <div
+          onclick="openPartnerModal()"
+          class="qrq-bento cursor-pointer rounded-3xl border border-slate-300 hover:border-[#0284C7] p-6 sm:p-7 flex flex-col items-center justify-center text-center space-y-3"
+        >
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <h3 class="font-extrabold text-slate-900 text-lg sm:text-xl">+ Add Your Print Shop</h3>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[11px] font-bold">
+            Partner Inquiries Open • Near Campuses
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Revealed When a Partner Shop Is Clicked: Rates + Online Order Form (Connected to TePaSync) -->
+    <section id="order-section" class="hidden qrq-bento rounded-3xl border-2 border-[#009FE3]/40 p-6 sm:p-8 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div class="flex items-center gap-3">
+          <div id="selected-shop-avatar" class="w-11 h-11 rounded-2xl bg-white border border-sky-200 p-1 flex items-center justify-center overflow-hidden">
+            <img src="assets/Alkims.jpg" alt="Shop" class="w-full h-full object-contain" />
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3]">Selected Print Shop</span>
+              <span id="selected-shop-queue-pill" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
+                Live FIFO Queue
+              </span>
+            </div>
+            <h3 id="selected-shop-name" class="text-lg sm:text-xl font-extrabold text-slate-900">Alkim Printing Services</h3>
+            <p id="selected-shop-location" class="text-xs text-slate-500">Lapasan, Cagayan de Oro (Across USTP Gate)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="selectPartnerShop('alkim')" id="switch-pill-alkim" class="px-3 py-1.5 rounded-full text-xs font-bold bg-[#009FE3] text-white transition">Alkim (Gate)</button>
+          <button type="button" onclick="selectPartnerShop('gcl')" id="switch-pill-gcl" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">GCL (Bldg. 28)</button>
+          <button type="button" onclick="closeShopOrderSection()" title="Close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-5 rounded-2xl bg-slate-50/90 border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h4 class="font-extrabold text-slate-900 text-sm">Official Print &amp; Copy Rates</h4>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-[#009FE3] text-[11px] font-bold">Whole-peso pricing</span>
+          </div>
+          <div id="selected-shop-rates-list" class="divide-y divide-slate-200/80 text-xs sm:text-sm"></div>
+          <div id="selected-shop-contact-box" class="rounded-xl bg-white border border-slate-200 p-3.5 text-xs text-slate-600 space-y-1.5"></div>
+        </div>
+
+        <div class="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-5">
+          <div class="border-b border-slate-100 pb-3">
+            <h4 class="font-extrabold text-slate-900 text-base">Submit Online Print Request</h4>
+            <p id="selected-shop-form-sub" class="text-xs text-slate-500">Auto-calculates whole-peso total and syncs directly to the Shop PC.</p>
+          </div>
+
+          <form onsubmit="submitRemoteOrder(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Full Name or FB Name *</label>
+                <input id="remote-name" type="text" required placeholder="e.g., Edzeil" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Contact Number <span class="text-slate-400 font-semibold">(Optional)</span></label>
+                <input id="remote-phone" type="tel" placeholder="e.g., 0917 123 4567" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div id="remote-service-col">
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Service Type</label>
+                <select id="remote-service" onchange="onRemoteServiceChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]">
+                  <option value="2" data-label="Doc Print (Short/A4)">Doc Print Short/A4 (₱2)</option>
+                </select>
+              </div>
+              <div id="remote-qty-wrap">
+                <label id="remote-qty-label" class="block text-xs font-bold text-slate-800 mb-1.5">Pages / Sets</label>
+                <input id="remote-qty" type="number" min="1" value="5" oninput="recalculateRemotePrice()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+              </div>
+            </div>
+
+            <!-- Conditional Alkim Sub-Options -->
+            <div id="remote-alkim-suboptions" class="hidden p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-3"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Priority Option</label>
+                <select id="remote-rush" onchange="recalculateRemotePrice()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]">
+                  <option value="0">Standard Queue (+₱0)</option>
+                  <option value="10">Rush Order (+₱10)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Upload File (Direct PC Sync)</label>
+                <input id="remote-file" type="file" class="w-full text-xs text-slate-600 file:mr-2.5 file:py-2 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-[#009FE3] hover:file:bg-sky-100" />
+              </div>
+            </div>
+
+            <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between">
+              <div>
+                <span class="text-xs font-bold text-slate-500 block">Estimated Total</span>
+                <span id="remote-calc-breakdown" class="text-xs font-semibold text-slate-800">5 unit(s) × ₱2 + ₱0 rush</span>
+              </div>
+              <div id="remote-total-display" class="text-2xl font-extrabold text-slate-900">₱10.00</div>
+            </div>
+
+            <button type="submit" id="remote-submit-btn" class="brand-pill-btn w-full py-3.5 px-5 rounded-full text-white text-sm font-bold transition">
+              Submit Print Request to Alkim Printing Services
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual-Shop Live Map & Walk-Up Queue Telemetry -->
+    <section id="location-map-section" class="qrq-bento rounded-3xl p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#009FE3] block">Live Campus Telemetry • Dual-Shop Map</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Campus Map &amp; Live Queue At A Glance</h2>
+        </div>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+        <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="gmap-focus-both" onclick="focusGoogleMapShop('both')" class="px-3 py-1.5 rounded-full bg-slate-900 text-white font-bold transition">
+              Both Shops (USTP Area)
+            </button>
+            <button type="button" id="gmap-focus-alkim" onclick="focusGoogleMapShop('alkim')" class="px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold inline-flex items-center gap-1.5 transition">
+              <img src="assets/Alkims.jpg" alt="Alkim" class="w-5 h-5 rounded-full object-cover border border-sky-200 shrink-0" />
+              <span>Alkim Printing Services</span>
+              <span id="gmap-alkim-badge" class="px-1.5 py-0.5 rounded-full bg-white text-[10px] font-extrabold text-slate-800">#002 • 2</span>
+            </button>
+            <button type="button" id="gmap-focus-gcl" onclick="focusGoogleMapShop('gcl')" class="px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold inline-flex items-center gap-1.5 transition">
+              <img src="assets/GCL.jpg" alt="GCL" class="w-5 h-5 rounded-full object-cover border border-red-200 shrink-0" />
+              <span>GCL Printing USTP (Bldg. 28)</span>
+              <span id="gmap-gcl-badge" class="px-1.5 py-0.5 rounded-full bg-white text-[10px] font-extrabold text-slate-800">#014 • 2</span>
+            </button>
+          </div>
+          <div class="inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200">
+            <button type="button" id="map-mode-street" onclick="setCampusMapMode('m')" class="px-3 py-1 rounded-full bg-white text-slate-900 text-[11px] font-extrabold shadow-2xs transition">Map</button>
+            <button type="button" id="map-mode-sat" onclick="setCampusMapMode('y')" class="px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 text-[11px] font-bold transition">Satellite</button>
+          </div>
+        </div>
+
+        <div id="campus-leaflet-map" class="w-full relative z-10 isolate" style="height: 430px;"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div onclick="selectPartnerShop('alkim')" class="cursor-pointer p-4 rounded-2xl bg-sky-50/50 border border-sky-200 hover:border-[#009FE3] flex items-center justify-between gap-3 transition">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full dot-3d-blue shrink-0"></span>
+              <span class="font-extrabold text-slate-900 text-sm">Alkim Printing Services</span>
+            </div>
+            <p class="text-slate-600">
+              Claro M. Recto Ave (Across USTP Gate) •
+              <a href="https://maps.app.goo.gl/Aa5UiQDuhV3Y6NfN7" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-[#009FE3] hover:underline">Google Maps ↗</a>
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="store-crowd-label" class="font-extrabold text-[#009FE3] block">2 waiting</span>
+            <span id="store-turnaround-label" class="text-[11px] font-semibold text-slate-500">~6 mins wait</span>
+          </div>
+        </div>
+
+        <div onclick="selectPartnerShop('gcl')" class="cursor-pointer p-4 rounded-2xl bg-red-50/40 border border-red-200 hover:border-red-500 flex items-center justify-between gap-3 transition">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full dot-3d-red shrink-0"></span>
+              <span class="font-extrabold text-slate-900 text-sm">GCL Printing USTP</span>
+            </div>
+            <p class="text-slate-600">
+              Building 28, Inside USTP Campus •
+              <a href="https://www.google.com/maps/search/?api=1&query=8.486052850161471,124.6561799192631" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="font-bold text-red-600 hover:underline">Google Maps Pin ↗</a>
+            </p>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="gcl-crowd-label" class="font-extrabold text-red-700 block">2 waiting</span>
+            <span id="gcl-turnaround-label" class="text-[11px] font-semibold text-slate-500">~6 mins wait</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Us Section -->
+    <section id="contact-us-section" class="space-y-6">
+      <div class="text-center sm:text-left space-y-1.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-widest text-[#009FE3] block">GET IN TOUCH</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          Contact and know more about <span class="brand-gradient-text">FIFO Tech</span>
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-600">Partnerships? Queuing? Reach out below.</p>
+      </div>
+
+      <!-- 4 Soft-Tinted CMYK Info Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="qrq-bento rounded-2xl p-5 space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#009FE3] border border-sky-200 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          </div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Visit Us</div>
+          <div class="font-extrabold text-slate-900 text-sm">USTP Lapasan, CDO</div>
+          <div class="text-xs text-slate-500">Gate &amp; Bldg. 28</div>
+        </div>
+
+        <div class="qrq-bento rounded-2xl p-5 space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-pink-50 text-[#E6007E] border border-pink-200 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          </div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Call Us</div>
+          <div class="font-extrabold text-slate-900 text-sm">
+            <a href="tel:09266680681" class="hover:text-[#E6007E] transition">0926 668 0681</a>
+          </div>
+          <div class="text-xs text-slate-500">Tap to call team</div>
+        </div>
+
+        <div class="qrq-bento rounded-2xl p-5 space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+          </div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Email Us</div>
+          <div class="font-extrabold text-slate-900 text-sm break-all">
+            <a href="mailto:tepaprintsystem@gmail.com" class="hover:text-amber-700 transition">tepaprintsystem@gmail.com</a>
+          </div>
+          <div class="text-xs text-slate-500">FIFO Tech Team</div>
+        </div>
+
+        <div class="qrq-bento rounded-2xl p-5 space-y-2.5">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#009FE3] border border-sky-200 flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+          </div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Facebook Page</div>
+          <div class="font-extrabold text-slate-900 text-sm">
+            <a href="https://www.facebook.com/profile.php?id=61595468135556" target="_blank" rel="noopener" class="hover:text-[#009FE3] transition">TePa-Print Official ↗</a>
+          </div>
+          <div class="text-xs text-slate-500">Message us on FB</div>
+        </div>
+      </div>
+
+      <!-- 2-Column Light Bento Contact Form & CMYK Social Card Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Left: Contact Form -->
+        <div class="lg:col-span-7 qrq-bento rounded-3xl p-6 sm:p-8 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#009FE3] border border-sky-200 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900 leading-tight">Send Us a Message</h3>
+              <p class="text-xs text-slate-500">Fill out the form and we'll get back to you shortly.</p>
+            </div>
+          </div>
+
+          <form id="contact-us-form" onsubmit="submitContactMessage(event)" class="space-y-4 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Your name *</label>
+                <input id="contact-name" type="text" required placeholder="e.g., Maria Santos" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-800 mb-1.5">Your email *</label>
+                <input id="contact-email" type="email" required placeholder="e.g., maria@gmail.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">Subject *</label>
+              <input id="contact-subject" type="text" required placeholder="Bulk thesis print, shop inquiry, etc." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1.5">Message *</label>
+              <textarea id="contact-message" rows="4" required placeholder="Write your message here..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-sm focus:outline-none focus:bg-white focus:border-[#009FE3] resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="brand-pill-btn px-6 py-3 rounded-full text-white text-xs font-extrabold transition">
+              Send Message
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Campus Pins & Light CMYK Social Card -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="qrq-bento rounded-3xl p-5 space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">Find Us Near USTP</h3>
+            <div class="space-y-2 text-xs">
+              <div class="p-3 rounded-2xl bg-sky-50/60 border border-sky-200 flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800">Alkim Printing Services</span>
+                <a href="https://maps.app.goo.gl/Aa5UiQDuhV3Y6NfN7" target="_blank" rel="noopener noreferrer" class="font-extrabold text-[#009FE3] hover:underline shrink-0">Google Maps Pin ↗</a>
+              </div>
+              <div class="p-3 rounded-2xl bg-red-50/50 border border-red-200 flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-800">GCL Printing USTP</span>
+                <a href="https://www.google.com/maps/search/?api=1&query=8.486052850161471,124.6561799192631" target="_blank" rel="noopener noreferrer" class="font-extrabold text-red-600 hover:underline shrink-0">Google Maps Pin ↗</a>
+              </div>
+            </div>
+            <div class="pt-1">
+              <a href="#location-map-section" class="text-xs font-bold text-slate-700 hover:text-[#009FE3] transition">View Live Campus Map ↑</a>
+            </div>
+          </div>
+
+          <div class="qrq-bento rounded-3xl p-6 space-y-4 bg-gradient-to-br from-sky-50/80 via-white to-pink-50/70 border border-sky-200/80">
+            <div class="space-y-1">
+              <h3 class="text-base font-extrabold text-slate-900">Connect With Us</h3>
+              <p class="text-xs text-slate-600">Follow updates and promos on Facebook.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a
+                href="https://www.facebook.com/profile.php?id=61595468135556"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bg-white hover:bg-sky-50 text-[#009FE3] border border-slate-200 hover:border-[#009FE3] px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+              >
+                <span>TePa-Print FB ↗</span>
+              </a>
+              <a
+                href="https://www.facebook.com/alkim.felias"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bg-white hover:bg-sky-50 text-[#009FE3] border border-slate-200 hover:border-[#009FE3] px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+              >
+                <span>Alkim FB ↗</span>
+              </a>
+              <a
+                href="https://www.facebook.com/search/top?q=GCL%20Printing%20USTP"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bg-white hover:bg-sky-50 text-[#009FE3] border border-slate-200 hover:border-[#009FE3] px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center gap-2 shadow-2xs transition"
+              >
+                <span>GCL Printing USTP ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimalist QRQ-Style Footer -->
+    <footer class="border-t border-slate-200/80 py-6 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <div>© 2026 TePa-Print System &nbsp;|&nbsp; FIFO TECH • Campus Print Queue</div>
+      <div class="flex items-center gap-3 font-bold">
+        <a href="qr.html" class="text-[#009FE3] hover:underline">QR Portal</a>
+        <span class="text-slate-300">•</span>
+        <a href="shop.html" class="text-slate-700 hover:text-slate-900 hover:underline">Shop Login</a>
+        <span aria-hidden="true">💖</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Partner Onboarding Modal -->
+  <div id="partner-onboarding-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-2xl p-6 sm:p-8 space-y-5 relative">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-sky-50 border border-sky-200 text-[#009FE3] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">Partner Onboarding</h3>
+            <p class="text-xs font-semibold text-slate-500">Join the TePa-Print FIFO Network</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePartnerModal()" aria-label="Close modal" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        Own a print shop near <strong class="text-slate-900">USTP, Xavier, or surrounding campuses</strong>? Connect your shop to TePa-Print to get QR ticket portals, direct file sync, desktop pop-out alerts, and automated Excel sales logs.
+      </p>
+
+      <form onsubmit="submitPartnerOnboarding(event)" class="space-y-3.5">
+        <input id="partner-shop-name" type="text" required placeholder="Your Print Shop Name" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+        <input id="partner-shop-contact" type="text" required placeholder="Contact Number / FB Account" class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-[#009FE3]" />
+        <button type="submit" class="brand-pill-btn w-full py-3.5 px-5 rounded-full text-white text-sm font-bold transition flex items-center justify-center gap-2">
+          <span>Send Partner Request</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100 rounded-2xl bg-slate-50/80 p-3.5 space-y-2 text-xs">
+        <div class="font-extrabold text-slate-800">Or reach the TePa-Print Team directly:</div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a href="https://www.facebook.com/profile.php?id=61595468135556" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-bold text-[#1877F2] hover:underline">
+            <span>TePa-Print Official FB Page ↗</span>
+          </a>
+          <a href="tel:09266680681" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 font-extrabold text-slate-900 hover:border-[#009FE3] transition">
+            <span>0926 668 0681</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Backend Sync Engine -->
+  <script src="js/tepa-sync.js?v=26"></script>
+  <script>
+    let currentProcessStep = 0;
+    let selectedPartnerShopKey = null;
+
+    const SHOP_PROFILES = {
+      alkim: {
+        key: "alkim",
+        name: "Alkim Printing Services",
+        logo: "assets/Alkims.jpg",
+        location: "Lapasan, Cagayan de Oro (Across USTP Gate)",
+        formSubtitle: "Auto-calculates whole-peso total and syncs directly to Alkim Printing Services Shop PC.",
+        contactHtml: `
+          <div class="font-bold text-slate-900">Direct Shop Contact &amp; Payment:</div>
+          <p>Call/text <strong class="text-slate-900">0975 331 7229</strong> or message via <a href="https://www.facebook.com/alkim.felias" target="_blank" rel="noopener noreferrer" class="font-bold text-[#009FE3] hover:underline">Alkim Facebook Page</a>.</p>
+          <p class="text-[11px] text-slate-500">Pin: <a href="https://maps.app.goo.gl/Aa5UiQDuhV3Y6NfN7" target="_blank" rel="noopener noreferrer" class="font-bold text-[#009FE3] hover:underline">Google Maps Location ↗</a></p>
+        `,
+        rates: [
+          { label: "Doc Print B&W (Short / A4)", price: "₱2 / pg", unitPrice: 2, highlight: false },
+          { label: "Doc Print B&W (Long)", price: "₱3 / pg", unitPrice: 3, highlight: false },
+          { label: "Photo Paper (A4 / A3)", price: "₱40 / ₱70", unitPrice: 40, highlight: false },
+          { label: "ID Photo Packages (Std & PNP)", price: "₱40–₱50", unitPrice: 40, highlight: true },
+          { label: "Lamination (ID / A4 / Long)", price: "₱30 / ₱60 / ₱70", unitPrice: 30, highlight: false }
+        ]
+      },
+      gcl: {
+        key: "gcl",
+        name: "GCL Printing USTP",
+        logo: "assets/GCL.jpg",
+        location: "Building 28, Inside USTP Campus",
+        formSubtitle: "Auto-calculates whole-peso total for pickup at USTP Building 28.",
+        contactHtml: `
+          <div class="font-bold text-slate-900">Campus Location &amp; Inquiries:</div>
+          <p>Located at <strong class="text-slate-900">USTP Building 28</strong> • <a href="https://www.google.com/maps/search/?api=1&query=8.486052850161471,124.6561799192631" target="_blank" rel="noopener noreferrer" class="font-bold text-red-600 hover:underline">Google Maps Pin ↗</a></p>
+          <p class="text-[11px] text-slate-500">Inquiries: <a href="https://www.facebook.com/profile.php?id=61595468135556" target="_blank" rel="noopener noreferrer" class="font-bold text-red-600 hover:underline">TePa-Print Official FB Page ↗</a></p>
+        `,
+        rates: [
+          { label: "Document Print (Short / A4)", price: "₱2 / pg", unitPrice: 2, highlight: false },
+          { label: "Document Print (Long)", price: "₱3 / pg", unitPrice: 3, highlight: false },
+          { label: "Colored Document Print", price: "₱5 / pg", unitPrice: 5, highlight: false },
+          { label: "A3 Blueprint / Poster", price: "₱15 / pg", unitPrice: 15, highlight: true },
+          { label: "Booklet / Thesis Binding", price: "₱45 / set", unitPrice: 45, highlight: false }
+        ]
+      }
+    };
+
+    const PROCESS_STEPS = [
+      {
+        badge: "STEP 01 • DISCOVERY",
+        title: "1. Choose a Partner Print Shop",
+        desc: "Pick a verified campus shop and check live wait times before walking over.",
+        bullets: [
+          "Verified shops at USTP Gate & Bldg. 28",
+          "Live queue count prevents peak rushes",
+          "No physical USB flash drives needed"
+        ]
+      },
+      {
+        badge: "STEP 02 • SPECS & PRICING",
+        title: "2. Pick Paper Size & Quantity",
+        desc: "Select your print format with instant whole-peso pricing.",
+        bullets: [
+          "Live peso calculator before checkout",
+          "Optional Rush Priority (+₱10) flag",
+          "Transparent per-page & binding rates"
+        ]
+      },
+      {
+        badge: "STEP 03 • QR & FILE SYNC",
+        title: "3. Claim Ticket & Send File",
+        desc: "Upload your file directly or tag your Gmail or Messenger order.",
+        bullets: [
+          "Mobile-friendly counter QR portal",
+          "Upload, Gmail, or Messenger delivery",
+          "Live 'IT'S YOUR TURN!' ticket alert"
+        ]
+      },
+      {
+        badge: "STEP 04 • SHOP PC ALERT",
+        title: "4. Instant Shop PC Pop-Out",
+        desc: "Orders pop out on the Shop PC across any active tab.",
+        bullets: [
+          "Desktop pop-out alert + audio chime",
+          "1-click preview, download, and print",
+          "Strict FIFO order at the counter"
+        ]
+      },
+      {
+        badge: "STEP 05 • PICKUP & AUDIT",
+        title: "5. Claim & Auto-Log Sales",
+        desc: "Pick up your prints and export daily sales to Excel.",
+        bullets: [
+          "Fast, crowd-free counter handoff",
+          "Automatic daily PHP revenue tally",
+          "One-click .XLSX audit export"
+        ]
+      }
+    ];
+
+    function showToast(title, message) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto max-w-sm bg-white border border-slate-200 rounded-2xl shadow-lg p-4 space-y-1 transition-all duration-300";
+      toast.innerHTML = `
+        <div class="text-xs font-extrabold text-slate-900">${TePaSync.escapeHtml(title)}</div>
+        <div class="text-xs text-slate-600 leading-snug">${TePaSync.escapeHtml(message)}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function runIntroCurtain() {
+      const preloader = document.getElementById("intro-preloader");
+      if (!preloader) return;
+      preloader.classList.remove("hidden", "opacity-0", "pointer-events-none");
+      setTimeout(() => {
+        preloader.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => preloader.classList.add("hidden"), 450);
+      }, 800);
+    }
+
+    function bindPageTransitionLinks() {
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest("a[href]");
+        if (!link) return;
+        const href = link.getAttribute("href") || "";
+        if (link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        if (href.startsWith("qr.html") || href.startsWith("shop.html")) {
+          e.preventDefault();
+          const preloader = document.getElementById("intro-preloader");
+          if (preloader) {
+            preloader.classList.remove("hidden", "opacity-0", "pointer-events-none");
+          }
+          setTimeout(() => {
+            window.location.href = href;
+          }, 320);
+        }
+      });
+    }
+
+    function selectProcessStep(idx) {
+      const clamped = Math.max(0, Math.min(PROCESS_STEPS.length - 1, idx));
+      currentProcessStep = clamped;
+      const step = PROCESS_STEPS[clamped];
+
+      document.querySelectorAll(".step-node").forEach((node, i) => {
+        const label = node.querySelector("span");
+        const circle = node.querySelector(".step-circle");
+        if (i === clamped) {
+          if (label) label.className = "text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3]";
+          if (circle) circle.className = "step-circle w-11 h-11 rounded-full bg-[#009FE3] text-white flex items-center justify-center transition scale-105";
+        } else if (i < clamped) {
+          if (label) label.className = "text-[10px] font-extrabold uppercase tracking-wider text-slate-200";
+          if (circle) circle.className = "step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#009FE3]/60 text-[#38BDF8] flex items-center justify-center transition";
+        } else {
+          if (label) label.className = "text-[10px] font-extrabold uppercase tracking-wider text-slate-400";
+          if (circle) circle.className = "step-circle w-11 h-11 rounded-full bg-[#111827] border border-[#1E293B] text-slate-400 flex items-center justify-center transition";
+        }
+      });
+
+      document.getElementById("step-badge").textContent = step.badge;
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-desc").textContent = step.desc;
+      document.getElementById("step-bullets").innerHTML = step.bullets.map((b) => `
+        <li class="flex items-center gap-2">
+          <span class="w-4 h-4 rounded-full bg-sky-500/20 text-[#38BDF8] inline-flex items-center justify-center shrink-0">
+            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <span>${TePaSync.escapeHtml(b)}</span>
+        </li>
+      `).join("");
+    }
+
+    function stepProcess(delta) {
+      selectProcessStep((currentProcessStep + delta + PROCESS_STEPS.length) % PROCESS_STEPS.length);
+    }
+
+    function selectPartnerShop(shopKey) {
+      const profile = SHOP_PROFILES[shopKey];
+      if (!profile) return;
+      selectedPartnerShopKey = shopKey;
+      const orderSection = document.getElementById("order-section");
+      orderSection.classList.remove("hidden");
+
+      document.getElementById("selected-shop-avatar").innerHTML =
+        `<img src="${profile.logo}" alt="${TePaSync.escapeHtml(profile.name)}" class="w-full h-full object-contain rounded-xl" />`;
+      document.getElementById("selected-shop-name").textContent = profile.name;
+      document.getElementById("selected-shop-location").textContent = profile.location;
+      document.getElementById("selected-shop-form-sub").textContent = profile.formSubtitle;
+      document.getElementById("selected-shop-contact-box").innerHTML = profile.contactHtml;
+      document.getElementById("remote-submit-btn").textContent = `Submit Print Request to ${profile.name}`;
+
+      document.getElementById("switch-pill-alkim").className = shopKey === "alkim"
+        ? "px-3 py-1.5 rounded-full text-xs font-bold bg-[#009FE3] text-white transition"
+        : "px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+      document.getElementById("switch-pill-gcl").className = shopKey === "gcl"
+        ? "px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 text-white transition"
+        : "px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+
+      document.getElementById("selected-shop-rates-list").innerHTML = profile.rates.map((r) => `
+        <div class="py-2.5 flex justify-between">
+          <span class="text-slate-600">${TePaSync.escapeHtml(r.label)}</span>
+          <span class="font-extrabold ${r.highlight ? "text-[#E6007E]" : "text-slate-900"}">${TePaSync.escapeHtml(r.price)}</span>
+        </div>
+      `).join("");
+
+      const serviceSelect = document.getElementById("remote-service");
+      if (serviceSelect) {
+        if (shopKey === "alkim") {
+          serviceSelect.innerHTML = [
+            { key: "doc_print", label: "Document Printing" },
+            { key: "xerox", label: "Xerox / Photocopying" },
+            { key: "photo_id", label: "Photo / ID Picture" },
+            { key: "book_binding", label: "Book Binding" },
+            { key: "lamination", label: "Lamination" },
+            { key: "tarpaulin", label: "Tarpaulin" },
+            { key: "vinyl_stickers", label: "Vinyl Stickers" },
+            { key: "mugs", label: "Mugs" },
+            { key: "other", label: "Other / Counter Inquiry" }
+          ].map((c) => `<option value="${c.key}" data-label="${TePaSync.escapeHtml(c.label)}">${TePaSync.escapeHtml(c.label)}</option>`).join("");
+        } else {
+          serviceSelect.innerHTML = profile.rates.map((r) =>
+            `<option value="${r.unitPrice}" data-label="${TePaSync.escapeHtml(r.label)}">${TePaSync.escapeHtml(r.label)} (${TePaSync.escapeHtml(r.price)})</option>`
+          ).join("");
+        }
+      }
+
+      renderRemoteAlkimSuboptions();
+      recalculateRemotePrice();
+      orderSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function onRemoteServiceChange() {
+      renderRemoteAlkimSuboptions();
+      recalculateRemotePrice();
+    }
+
+    function updateRemoteDocPaperOptions() {
+      const colorEl = document.getElementById("remote-doc-color");
+      const sizeEl = document.getElementById("remote-doc-size");
+      if (!colorEl || !sizeEl) return;
+      if (colorEl.value === "bw") {
+        sizeEl.innerHTML = `
+          <option value="2" data-label="Short (₱2/pg)">Short — ₱2 / pg</option>
+          <option value="2" data-label="A4 (₱2/pg)">A4 — ₱2 / pg</option>
+          <option value="3" data-label="Long (₱3/pg)">Long — ₱3 / pg</option>
+          <option value="quote" data-label="A3 B&W">A3 (Counter Quote)</option>
+          <option value="quote" data-label="A0/A1/A2/Other">A0 / A1 / A2 / Other (Counter Quote)</option>
+        `;
+      } else if (colorEl.value === "colored") {
+        sizeEl.innerHTML = `
+          <option value="quote" data-label="Short Colored">Short (Counter Quote)</option>
+          <option value="quote" data-label="A4 Colored">A4 (Counter Quote)</option>
+          <option value="quote" data-label="Long Colored">Long (Counter Quote)</option>
+          <option value="quote" data-label="A3 Colored">A3 (Counter Quote)</option>
+          <option value="quote" data-label="Other Colored">Other (Counter Quote)</option>
+        `;
+      } else {
+        sizeEl.innerHTML = `
+          <option value="40" data-label="Photo Paper A4 (₱40)">A4 Photo Paper — ₱40 / pg</option>
+          <option value="70" data-label="Photo Paper A3 (₱70)">A3 Photo Paper — ₱70 / pg</option>
+          <option value="quote" data-label="Photo Paper A0-A2/Other">A0 / A1 / A2 / Other (Counter Quote)</option>
+        `;
+      }
+      recalculateRemotePrice();
+    }
+
+    function toggleRemoteHardboundInput() {
+      const el = document.getElementById("remote-bind-type");
+      const wrap = document.getElementById("remote-hardbound-wrap");
+      if (el && wrap) wrap.classList.toggle("hidden", el.value !== "Hardbound");
+    }
+
+    function renderRemoteAlkimSuboptions() {
+      const box = document.getElementById("remote-alkim-suboptions");
+      const qtyWrap = document.getElementById("remote-qty-wrap");
+      const qtyLabel = document.getElementById("remote-qty-label");
+      const svcCol = document.getElementById("remote-service-col");
+      if (!box) return;
+
+      if (selectedPartnerShopKey !== "alkim") {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        if (qtyWrap) qtyWrap.classList.remove("hidden");
+        if (qtyLabel) qtyLabel.textContent = "Pages / Sets";
+        if (svcCol) svcCol.className = "";
+        return;
+      }
+
+      const cat = document.getElementById("remote-service").value;
+      box.classList.remove("hidden");
+      const hideTopQty = ["doc_print", "xerox", "book_binding", "other"].includes(cat);
+      if (qtyWrap) qtyWrap.classList.toggle("hidden", hideTopQty);
+      if (svcCol) svcCol.className = hideTopQty ? "sm:col-span-2" : "";
+      if (qtyLabel) qtyLabel.textContent = cat === "photo_id" ? "Sets / Sheets" : "Qty";
+
+      if (cat === "doc_print") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Print Color</label>
+              <select id="remote-doc-color" onchange="updateRemoteDocPaperOptions()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="bw">Black &amp; White</option>
+                <option value="colored">Colored (Counter Quote)</option>
+                <option value="photo">Photo Paper</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Paper Size</label>
+              <select id="remote-doc-size" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Pages</label>
+              <input id="remote-doc-pages" type="number" min="1" value="5" oninput="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Copies</label>
+              <input id="remote-doc-copies" type="number" min="1" value="1" oninput="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold" />
+            </div>
+          </div>
+        `;
+        updateRemoteDocPaperOptions();
+      } else if (cat === "xerox") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Paper Size</label>
+              <select id="remote-xerox-size" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="2" data-label="Short (₱2/pg)">Short — ₱2 / pg</option>
+                <option value="3" data-label="Long (₱3/pg)">Long — ₱3 / pg</option>
+                <option value="2" data-label="A4 (₱2/pg)">A4 — ₱2 / pg</option>
+                <option value="quote" data-label="Other">Other (Counter Quote)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Sides</label>
+              <select id="remote-xerox-sides" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="Single-Sided">Single-Sided</option>
+                <option value="Back-to-Back">Back-to-Back</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Pages</label>
+              <input id="remote-xerox-pages" type="number" min="1" value="5" oninput="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold" />
+            </div>
+          </div>
+          <p class="text-[11px] font-semibold text-sky-800">File upload is optional for Xerox if handing physical pages at the cashier.</p>
+        `;
+      } else if (cat === "photo_id") {
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Photo / ID Package</label>
+            <select id="remote-photo-pkg" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <optgroup label="Standard Packages">
+                <option value="40" data-label="1x1 (16 pcs)">1x1 (16 pcs) — ₱40</option>
+                <option value="40" data-label="2x2 (4 pcs)">2x2 (4 pcs) — ₱40</option>
+                <option value="40" data-label="2x2 (3 pcs) + 1x1 (4 pcs)">2x2 (3 pcs) + 1x1 (4 pcs) — ₱40</option>
+                <option value="40" data-label="Passport Size (5 pcs)">Passport Size (5 pcs) — ₱40</option>
+                <option value="50" data-label="PDS Size (5 pcs)">PDS Size (5 pcs) — ₱50</option>
+                <option value="50" data-label="PRC Size (5 pcs)">PRC Size (5 pcs) — ₱50</option>
+                <option value="50" data-label="2x2 w/ Name (4 pcs)">2x2 w/ Name (4 pcs) — ₱50</option>
+                <option value="50" data-label="1x1 w/ Name (16 pcs)">1x1 w/ Name (16 pcs) — ₱50</option>
+                <option value="50" data-label="2x2 & 1x1 w/ Name">2x2 &amp; 1x1 w/ Name — ₱50</option>
+                <option value="40" data-label="Whole Body (2 pcs)">Whole Body (2 pcs) — ₱40</option>
+                <option value="40" data-label="Half Body (2 pcs)">Half Body (2 pcs) — ₱40</option>
+                <option value="10" data-label="3R Print">3R Print — ₱10</option>
+                <option value="15" data-label="4R Print">4R Print — ₱15</option>
+                <option value="20" data-label="5R Print">5R Print — ₱20</option>
+                <option value="25" data-label="A5 Print">A5 Print — ₱25</option>
+              </optgroup>
+              <optgroup label="PNP Applicant">
+                <option value="40" data-label="PNP Applicant — 1x1 / 2x2 Standard">PNP Applicant — 1x1 / 2x2 Standard — ₱40</option>
+                <option value="50" data-label="PNP Applicant — 2x2 w/ Name & Tag">PNP Applicant — 2x2 w/ Name &amp; Tag — ₱50</option>
+                <option value="50" data-label="PNP Applicant — Whole Body / Bust">PNP Applicant — Whole Body / Bust — ₱50</option>
+              </optgroup>
+            </select>
+          </div>
+        `;
+      } else if (cat === "book_binding") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Binding Type</label>
+              <select id="remote-bind-type" onchange="toggleRemoteHardboundInput(); recalculateRemotePrice();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="Ring Bind">Ring Bind</option>
+                <option value="Soft Bind">Soft Bind</option>
+                <option value="Hardbound">Hardbound</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Document Size</label>
+              <select id="remote-bind-size" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="Short">Short</option>
+                <option value="Long">Long</option>
+                <option value="A4">A4</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Printing Needed?</label>
+              <select id="remote-bind-print" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="Already have physical pages">Already have physical pages</option>
+                <option value="Print first then bind">Print first then bind</option>
+              </select>
+            </div>
+          </div>
+          <div id="remote-hardbound-wrap" class="hidden">
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Hardbound Cover Color / Foil Text</label>
+            <input id="remote-hardbound-text" type="text" placeholder="e.g., Maroon w/ gold foil" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold" />
+          </div>
+        `;
+      } else if (cat === "lamination") {
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Lamination Size</label>
+            <select id="remote-lam-size" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="30" data-label="ID Size (₱30)">ID Size — ₱30</option>
+              <option value="60" data-label="A4 (₱60)">A4 — ₱60</option>
+              <option value="70" data-label="Long (₱70)">Long — ₱70</option>
+              <option value="quote" data-label="Other">Other (Counter Quote)</option>
+            </select>
+          </div>
+        `;
+      } else if (cat === "tarpaulin") {
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tarpaulin Size</label>
+            <select id="remote-tarp-size" onchange="recalculateRemotePrice()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="2x3">2x3 ft (Counter Quote)</option>
+              <option value="2x4">2x4 ft (Counter Quote)</option>
+              <option value="Other">Other Size (Counter Quote)</option>
+            </select>
+          </div>
+          <p class="text-[11px] font-semibold text-sky-800">Upload your Tarpaulin design file below.</p>
+        `;
+      } else if (cat === "vinyl_stickers" || cat === "mugs") {
+        const lbl = cat === "mugs" ? "Mug" : "Vinyl Sticker";
+        box.innerHTML = `<p class="text-xs font-bold text-sky-900">Custom ${lbl} Design Upload — Counter Quote</p>`;
+      } else {
+        box.innerHTML = `<p class="text-xs font-bold text-sky-900">Other / Counter Inquiry — Get queue number directly &amp; settle at counter.</p>`;
+      }
+    }
+
+    function computeRemoteOrderSummary() {
+      const select = document.getElementById("remote-service");
+      const rush = Number(document.getElementById("remote-rush").value || 0);
+
+      if (selectedPartnerShopKey !== "alkim") {
+        const rate = Number(select.value || 2);
+        const qty = Math.max(1, parseInt(document.getElementById("remote-qty").value || "1", 10) || 1);
+        const total = Math.round(rate * qty + rush);
+        const label = select.options[select.selectedIndex].getAttribute("data-label") || "Doc Print (Short/A4)";
+        return { serviceTag: label, qty, total, isQuote: false, breakdown: `${qty} unit(s) × ₱${rate} + ₱${rush} rush`, subSummary: "" };
+      }
+
+      const cat = select.value;
+      const topQty = Math.max(1, parseInt(document.getElementById("remote-qty").value || "1", 10) || 1);
+
+      if (cat === "doc_print") {
+        const colorEl = document.getElementById("remote-doc-color");
+        const sizeEl = document.getElementById("remote-doc-size");
+        const pages = Math.max(1, Number((document.getElementById("remote-doc-pages") || {}).value || 1));
+        const copies = Math.max(1, Number((document.getElementById("remote-doc-copies") || {}).value || 1));
+        const colorLabel = colorEl ? colorEl.options[colorEl.selectedIndex].text : "Black & White";
+        const sizeVal = sizeEl ? sizeEl.value : "2";
+        const sizeLabel = sizeEl ? (sizeEl.options[sizeEl.selectedIndex].getAttribute("data-label") || "Short") : "Short";
+        const totalPages = pages * copies;
+        if (sizeVal === "quote") {
+          return { serviceTag: `Doc Print — ${colorLabel} (${sizeLabel})`, qty: totalPages, total: rush, isQuote: true, breakdown: `${pages} pg × ${copies} copy • Counter Quote`, subSummary: `${colorLabel}, ${sizeLabel}, ${pages}pg × ${copies}c` };
+        }
+        const unit = Number(sizeVal);
+        return { serviceTag: `Doc Print — ${colorLabel} (${sizeLabel})`, qty: totalPages, total: unit * totalPages + rush, isQuote: false, breakdown: `${pages} pg × ${copies} copy × ₱${unit} + ₱${rush} rush`, subSummary: `${colorLabel}, ${sizeLabel}, ${pages}pg × ${copies}c` };
+      }
+
+      if (cat === "xerox") {
+        const sizeEl = document.getElementById("remote-xerox-size");
+        const sides = (document.getElementById("remote-xerox-sides") || {}).value || "Single-Sided";
+        const pages = Math.max(1, Number((document.getElementById("remote-xerox-pages") || {}).value || 1));
+        const sizeVal = sizeEl ? sizeEl.value : "2";
+        const sizeLabel = sizeEl ? (sizeEl.options[sizeEl.selectedIndex].getAttribute("data-label") || "Short") : "Short";
+        if (sizeVal === "quote") {
+          return { serviceTag: `Xerox (${sizeLabel}, ${sides})`, qty: pages, total: rush, isQuote: true, breakdown: `${pages} pg (${sides}) • Counter Quote`, subSummary: `Xerox ${sizeLabel}, ${sides}, ${pages}pg` };
+        }
+        const unit = Number(sizeVal);
+        return { serviceTag: `Xerox (${sizeLabel}, ${sides})`, qty: pages, total: unit * pages + rush, isQuote: false, breakdown: `${pages} pg × ₱${unit} (${sides}) + ₱${rush} rush`, subSummary: `Xerox ${sizeLabel}, ${sides}, ${pages}pg` };
+      }
+
+      if (cat === "photo_id") {
+        const pkgEl = document.getElementById("remote-photo-pkg");
+        const unit = Number(pkgEl ? pkgEl.value : 40);
+        const pkgLabel = pkgEl ? (pkgEl.options[pkgEl.selectedIndex].getAttribute("data-label") || "Photo / ID") : "Photo / ID";
+        return { serviceTag: `Photo / ID — ${pkgLabel}`, qty: topQty, total: unit * topQty + rush, isQuote: false, breakdown: `${topQty} set(s) × ₱${unit} + ₱${rush} rush`, subSummary: `${pkgLabel} (${topQty} set/s)` };
+      }
+
+      if (cat === "book_binding") {
+        const bindType = (document.getElementById("remote-bind-type") || {}).value || "Ring Bind";
+        const bindSize = (document.getElementById("remote-bind-size") || {}).value || "Short";
+        const bindPrint = (document.getElementById("remote-bind-print") || {}).value || "Already have physical pages";
+        const foil = ((document.getElementById("remote-hardbound-text") || {}).value || "").trim();
+        return { serviceTag: `Book Binding (${bindType} • ${bindSize})`, qty: 1, total: rush, isQuote: true, breakdown: `${bindType} (${bindSize}) • Counter Quote`, subSummary: `${bindType}, ${bindSize}, ${bindPrint}${foil ? " • Cover: " + foil : ""}` };
+      }
+
+      if (cat === "lamination") {
+        const lamEl = document.getElementById("remote-lam-size");
+        const val = lamEl ? lamEl.value : "30";
+        const lbl = lamEl ? (lamEl.options[lamEl.selectedIndex].getAttribute("data-label") || "ID Size") : "ID Size";
+        if (val === "quote") {
+          return { serviceTag: `Lamination (${lbl})`, qty: topQty, total: rush, isQuote: true, breakdown: `${topQty} pc(s) • Counter Quote`, subSummary: `Lamination ${lbl} × ${topQty}` };
+        }
+        const unit = Number(val);
+        return { serviceTag: `Lamination (${lbl})`, qty: topQty, total: unit * topQty + rush, isQuote: false, breakdown: `${topQty} pc(s) × ₱${unit} + ₱${rush} rush`, subSummary: `Lamination ${lbl} × ${topQty}` };
+      }
+
+      if (cat === "tarpaulin") {
+        const size = (document.getElementById("remote-tarp-size") || {}).value || "2x3";
+        return { serviceTag: `Tarpaulin (${size})`, qty: topQty, total: rush, isQuote: true, breakdown: `${topQty} pc(s) (${size}) • Counter Quote`, subSummary: `Tarpaulin ${size} × ${topQty}` };
+      }
+
+      if (cat === "vinyl_stickers" || cat === "mugs") {
+        const lbl = cat === "mugs" ? "Custom Mugs" : "Vinyl Stickers";
+        return { serviceTag: lbl, qty: topQty, total: rush, isQuote: true, breakdown: `${topQty} pc(s) • Counter Quote`, subSummary: `${lbl} × ${topQty}` };
+      }
+
+      return { serviceTag: "Other / Counter Inquiry", qty: 1, total: rush, isQuote: true, breakdown: "Settle at counter", subSummary: "Counter Inquiry" };
+    }
+
+    function closeShopOrderSection() {
+      document.getElementById("order-section").classList.add("hidden");
+      selectedPartnerShopKey = null;
+    }
+
+    function recalculateRemotePrice() {
+      const summary = computeRemoteOrderSummary();
+      document.getElementById("remote-calc-breakdown").textContent = summary.breakdown;
+      document.getElementById("remote-total-display").textContent = summary.isQuote ? "Counter Quote" : `₱${summary.total.toFixed(2)}`;
+    }
+
+    async function submitRemoteOrder(e) {
+      e.preventDefault();
+      const btn = document.getElementById("remote-submit-btn");
+      const customer = document.getElementById("remote-name").value.trim();
+      if (!customer) return;
+
+      const phone = (document.getElementById("remote-phone").value || "").trim();
+      const summary = computeRemoteOrderSummary();
+      const rush = Number(document.getElementById("remote-rush").value || 0);
+      const fileInput = document.getElementById("remote-file");
+      const fileObj = fileInput.files && fileInput.files[0];
+
+      let fileMeta = null;
+      if (fileObj) {
+        btn.disabled = true;
+        btn.textContent = "Uploading & Syncing to Shop PC...";
+        try {
+          fileMeta = await TePaSync.uploadFile(fileObj);
+        } catch (err) {
+          showToast("Upload Error", err.message || "Could not upload file.");
+          btn.disabled = false;
+          btn.textContent = "Submit Print Request";
+          return;
+        }
+      }
+
+      const shopKey = selectedPartnerShopKey || "alkim";
+      const noteParts = [];
+      if (summary.subSummary) noteParts.push(summary.subSummary);
+      if (phone) noteParts.push(`Tel: ${phone}`);
+      noteParts.push(rush > 0 ? "Rush" : "Standard");
+
+      const created = await TePaSync.submitOrder({
+        shopKey,
+        name: customer,
+        source: "Storefront",
+        serviceTag: summary.serviceTag,
+        qty: summary.qty,
+        isRush: rush > 0,
+        deliveryMethod: fileMeta ? "upload" : "messenger",
+        deliveryDetail: fileMeta ? fileMeta.name : `${customer} (Online Storefront)`,
+        notes: noteParts.join(" • "),
+        file: fileMeta,
+        amount: summary.total
+      });
+
+      btn.disabled = false;
+      window.location.href = `qr.html?ticket=${encodeURIComponent(created.ticket)}&shop=${encodeURIComponent(shopKey)}`;
+    }
+
+    const ALKIM_COORDS = [8.48485, 124.65655];
+    const GCL_COORDS = [8.486052850161471, 124.6561799192631];
+    let campusMap = null;
+    let campusTileLayer = null;
+    let alkimMarker = null;
+    let gclMarker = null;
+
+    function buildLiveMarkerIcon(shopName, bgColor, ticketText, waitingCount) {
+      return L.divIcon({
+        className: "tepa-leaflet-marker",
+        iconSize: [180, 56],
+        iconAnchor: [90, 56],
+        popupAnchor: [0, -52],
+        html: `
+          <div style="display:flex;flex-direction:column;align-items:center;pointer-events:auto;">
+            <div style="background:${bgColor};color:#fff;padding:6px 12px;border-radius:9999px;border:2px solid #fff;box-shadow:0 8px 20px rgba(15,23,42,0.28);white-space:nowrap;text-align:center;">
+              <div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:800;line-height:1.1;">
+                <span style="width:7px;height:7px;border-radius:9999px;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,0.35);display:inline-block;"></span>
+                <span>${TePaSync.escapeHtml(shopName)}</span>
+              </div>
+              <div style="font-size:10px;font-weight:700;opacity:0.95;margin-top:2px;">
+                ${TePaSync.escapeHtml(ticketText)} • ${waitingCount} in line
+              </div>
+            </div>
+            <div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid ${bgColor};margin-top:-1px;filter:drop-shadow(0 2px 2px rgba(0,0,0,0.2));"></div>
+          </div>
+        `
+      });
+    }
+
+    function buildShopPopupHtml(shopKey, servingTicket, waitingCount, waitMins) {
+      const isGcl = shopKey === "gcl";
+      const title = isGcl ? "GCL Printing USTP (Bldg. 28)" : "Alkim Printing Services";
+      const hours = isGcl ? "Open • 8:00 AM – 6:30 PM" : "Open • 7:30 AM – 7:00 PM";
+      const dirUrl = isGcl
+        ? "https://www.google.com/maps/search/?api=1&query=8.486052850161471,124.6561799192631"
+        : "https://maps.app.goo.gl/Aa5UiQDuhV3Y6NfN7";
+      const accent = isGcl ? "#DC2626" : "#009FE3";
+
+      return `
+        <div style="min-width:195px;font-family:'DM Sans',sans-serif;">
+          <div style="font-weight:800;font-size:13px;color:#0F172A;">${title}</div>
+          <div style="font-size:11px;color:#059669;font-weight:700;margin-top:2px;">● ${hours}</div>
+          <div style="font-size:11px;color:#475569;margin-top:5px;">
+            Now Serving: <strong style="color:#0F172A;">${TePaSync.escapeHtml(servingTicket)}</strong> • ~${waitMins} mins
+          </div>
+          <div style="display:flex;gap:6px;margin-top:9px;">
+            <button onclick="selectPartnerShop('${shopKey}')" style="flex:1;background:${accent};color:#fff;border:0;border-radius:9999px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;">
+              Order Here →
+            </button>
+            <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" style="background:#F1F5F9;color:#0F172A;border-radius:9999px;padding:6px 10px;font-size:11px;font-weight:700;text-decoration:none;">
+              Directions ↗
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function initCampusLeafletMap() {
+      const container = document.getElementById("campus-leaflet-map");
+      if (!container || typeof L === "undefined" || campusMap) return;
+
+      campusMap = L.map("campus-leaflet-map", { scrollWheelZoom: false });
+      campusTileLayer = L.tileLayer("https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+        subdomains: ["mt0", "mt1", "mt2", "mt3"],
+        maxZoom: 20,
+        attribution: "&copy; Google Maps"
+      }).addTo(campusMap);
+
+      alkimMarker = L.marker(ALKIM_COORDS, {
+        icon: buildLiveMarkerIcon("Alkim Printing", "#009FE3", "---", 0)
+      }).addTo(campusMap);
+
+      gclMarker = L.marker(GCL_COORDS, {
+        icon: buildLiveMarkerIcon("GCL Printing", "#DC2626", "---", 0)
+      }).addTo(campusMap);
+
+      alkimMarker.bindPopup(buildShopPopupHtml("alkim", "---", 0, 2));
+      gclMarker.bindPopup(buildShopPopupHtml("gcl", "---", 0, 2));
+
+      campusMap.fitBounds([ALKIM_COORDS, GCL_COORDS], { padding: [70, 70], maxZoom: 17 });
+    }
+
+    function setCampusMapMode(lyrs) {
+      if (campusTileLayer) {
+        campusTileLayer.setUrl(`https://{s}.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}`);
+      }
+      const btnStreet = document.getElementById("map-mode-street");
+      const btnSat = document.getElementById("map-mode-sat");
+      if (btnStreet && btnSat) {
+        btnStreet.className = lyrs === "m"
+          ? "px-3 py-1 rounded-full bg-white text-slate-900 text-[11px] font-extrabold shadow-2xs transition"
+          : "px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 text-[11px] font-bold transition";
+        btnSat.className = lyrs === "y"
+          ? "px-3 py-1 rounded-full bg-white text-slate-900 text-[11px] font-extrabold shadow-2xs transition"
+          : "px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 text-[11px] font-bold transition";
+      }
+    }
+
+    function focusGoogleMapShop(target) {
+      const btnBoth = document.getElementById("gmap-focus-both");
+      const btnAlkim = document.getElementById("gmap-focus-alkim");
+      const btnGcl = document.getElementById("gmap-focus-gcl");
+
+      btnBoth.className = target === "both"
+        ? "px-3 py-1.5 rounded-full bg-slate-900 text-white font-bold transition"
+        : "px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition";
+      btnAlkim.className = target === "alkim"
+        ? "px-3 py-1.5 rounded-full bg-[#009FE3] text-white font-bold inline-flex items-center gap-1.5 transition"
+        : "px-3 py-1.5 rounded-full bg-sky-50 hover:bg-sky-100 text-[#0284C7] border border-sky-200 font-bold inline-flex items-center gap-1.5 transition";
+      btnGcl.className = target === "gcl"
+        ? "px-3 py-1.5 rounded-full bg-red-600 text-white font-bold inline-flex items-center gap-1.5 transition"
+        : "px-3 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold inline-flex items-center gap-1.5 transition";
+
+      if (!campusMap) return;
+      if (target === "gcl") {
+        campusMap.flyTo(GCL_COORDS, 18, { duration: 0.7 });
+        if (gclMarker) gclMarker.openPopup();
+      } else if (target === "alkim") {
+        campusMap.flyTo(ALKIM_COORDS, 18, { duration: 0.7 });
+        if (alkimMarker) alkimMarker.openPopup();
+      } else {
+        campusMap.closePopup();
+        campusMap.fitBounds([ALKIM_COORDS, GCL_COORDS], { padding: [70, 70], maxZoom: 17 });
+      }
+    }
+
+    function openPartnerModal() {
+      document.getElementById("partner-onboarding-modal").classList.remove("hidden");
+    }
+
+    function closePartnerModal() {
+      document.getElementById("partner-onboarding-modal").classList.add("hidden");
+    }
+
+    async function submitPartnerOnboarding(e) {
+      e.preventDefault();
+      const shopName = document.getElementById("partner-shop-name").value.trim();
+      const contact = document.getElementById("partner-shop-contact").value.trim();
+      if (!shopName || !contact) return;
+      if (typeof TePaSync.submitInquiry === "function") {
+        await TePaSync.submitInquiry({
+          inquiryType: "partner",
+          name: shopName,
+          emailOrContact: contact,
+          subjectOrShop: shopName,
+          message: "Partner onboarding request from Storefront"
+        });
+      }
+      showToast("Partner Request Sent", `${shopName} (${contact}) logged for TePa-Print onboarding.`);
+      document.getElementById("partner-shop-name").value = "";
+      document.getElementById("partner-shop-contact").value = "";
+      closePartnerModal();
+    }
+
+    async function submitContactMessage(e) {
+      e.preventDefault();
+      const name = document.getElementById("contact-name").value.trim();
+      const email = document.getElementById("contact-email").value.trim();
+      const subject = document.getElementById("contact-subject").value.trim();
+      const message = document.getElementById("contact-message").value.trim();
+      if (typeof TePaSync.submitInquiry === "function") {
+        await TePaSync.submitInquiry({
+          inquiryType: "contact",
+          name,
+          emailOrContact: email,
+          subjectOrShop: subject,
+          message
+        });
+      }
+      showToast("Message Sent!", "Thanks for reaching out — we will reply shortly.");
+      document.getElementById("contact-us-form").reset();
+    }
+
+    let phonePreviewShopKey = "alkim";
+
+    function cyclePhonePreviewShop() {
+      phonePreviewShopKey = phonePreviewShopKey === "alkim" ? "gcl" : "alkim";
+      updateStoreTelemetry(TePaSync.getState());
+    }
+
+    function updateStoreTelemetry(state) {
+      const queue = (state && state.items) || [];
+
+      const alkimQueue = queue.filter((q) => (q.shopKey || "alkim") === "alkim");
+      const alkimActive = alkimQueue.filter((q) => q.status !== "Completed");
+      const alkimServing = alkimQueue.find((q) => q.status === "Serving") || alkimActive[0];
+      const alkimTicket = alkimServing ? alkimServing.ticket : "000";
+      const alkimWait = Math.max(2, alkimActive.length * 3);
+
+      const gclQueue = queue.filter((q) => q.shopKey === "gcl");
+      const gclActive = gclQueue.filter((q) => q.status !== "Completed");
+      const gclServing = gclQueue.find((q) => q.status === "Serving") || gclActive[0];
+      const gclTicket = gclServing ? gclServing.ticket : "000";
+      const gclWait = Math.max(2, gclActive.length * 3);
+
+      // Update 3D Phone Preview for active phonePreviewShopKey
+      const isGclPhone = phonePreviewShopKey === "gcl";
+      document.getElementById("phone-shop-logo").src = isGclPhone ? "assets/GCL.jpg" : "assets/Alkims.jpg";
+      document.getElementById("phone-shop-name").textContent = isGclPhone ? "GCL Printing USTP" : "Alkim Printing Services";
+      document.getElementById("phone-next-shop-logo").src = isGclPhone ? "assets/Alkims.jpg" : "assets/GCL.jpg";
+      document.getElementById("phone-next-shop-label").textContent = "Next ▸";
+      document.getElementById("phone-now-serving").textContent = isGclPhone ? gclTicket : alkimTicket;
+      document.getElementById("phone-queue-count").textContent = String(isGclPhone ? gclActive.length : alkimActive.length);
+      document.getElementById("phone-wait-est").textContent = `~${isGclPhone ? gclWait : alkimWait} mins`;
+      document.getElementById("phone-claim-link").href = `qr.html?shop=${phonePreviewShopKey}`;
+
+      // Live Shop Status Pills on Partner Cards
+      if (typeof TePaSync.getShopStatus === "function") {
+        const renderStatusPill = (elId, shopKey, openHours) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          const st = TePaSync.getShopStatus(shopKey);
+          const mode = (st && st.status) || "open";
+          if (mode === "break") {
+            el.className = "px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold inline-flex items-center gap-1.5";
+            el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span><span>On Break • Queue Paused</span>`;
+          } else if (mode === "closed") {
+            el.className = "px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1.5";
+            el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span><span>Closed • Reopens Tomorrow</span>`;
+          } else {
+            el.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5";
+            el.innerHTML = `<span class="w-2.5 h-2.5 rounded-full dot-3d-green shrink-0"></span><span>Open Now • ${openHours}</span>`;
+          }
+        };
+        renderStatusPill("card-alkim-status-pill", "alkim", "7:30 AM – 7:00 PM");
+        renderStatusPill("card-gcl-status-pill", "gcl", "8:00 AM – 6:30 PM");
+      }
+
+      // Active Ticket Pill in Header
+      const activeTicketPill = document.getElementById("active-ticket-header-pill");
+      if (activeTicketPill) {
+        let parsedTicket = null;
+        try {
+          const raw = localStorage.getItem("tepa_active_customer_ticket") || sessionStorage.getItem("tepa_active_customer_ticket");
+          if (raw) {
+            if (raw.trim().startsWith("{")) {
+              const rec = JSON.parse(raw);
+              if (rec && rec.savedAt && (Date.now() - Number(rec.savedAt)) > 12 * 60 * 60 * 1000) {
+                localStorage.removeItem("tepa_active_customer_ticket");
+              } else if (rec && rec.ticket) {
+                parsedTicket = String(rec.ticket);
+              }
+            } else {
+              parsedTicket = String(raw).trim();
+            }
+          }
+        } catch (err) {}
+        const matched = parsedTicket ? queue.find((q) => q.ticket === parsedTicket && (q.status === "Waiting" || q.status === "Serving")) : null;
+        if (matched) {
+          const tShop = matched.shopKey || "alkim";
+          activeTicketPill.href = `qr.html?shop=${encodeURIComponent(tShop)}&ticket=${encodeURIComponent(matched.ticket)}`;
+          activeTicketPill.textContent = `Active Ticket ${matched.ticket} →`;
+          activeTicketPill.classList.remove("hidden");
+          activeTicketPill.classList.add("inline-flex");
+        } else {
+          activeTicketPill.classList.add("hidden");
+          activeTicketPill.classList.remove("inline-flex");
+        }
+      }
+
+      document.getElementById("card-alkim-badge").textContent = `${alkimActive.length} in line`;
+      document.getElementById("store-crowd-label").textContent = `${alkimActive.length} waiting`;
+      document.getElementById("store-turnaround-label").textContent = `~${alkimWait} mins wait`;
+      document.getElementById("gmap-alkim-badge").textContent = `${alkimTicket} • ${alkimActive.length}`;
+
+      document.getElementById("card-gcl-badge").textContent = `${gclActive.length} in line`;
+      document.getElementById("gcl-crowd-label").textContent = `${gclActive.length} waiting`;
+      document.getElementById("gcl-turnaround-label").textContent = `~${gclWait} mins wait`;
+      document.getElementById("gmap-gcl-badge").textContent = `${gclTicket} • ${gclActive.length}`;
+
+      if (alkimMarker) {
+        alkimMarker.setIcon(buildLiveMarkerIcon("Alkim Printing", "#009FE3", alkimTicket, alkimActive.length));
+        alkimMarker.setPopupContent(buildShopPopupHtml("alkim", alkimTicket, alkimActive.length, alkimWait));
+      }
+      if (gclMarker) {
+        gclMarker.setIcon(buildLiveMarkerIcon("GCL Printing", "#DC2626", gclTicket, gclActive.length));
+        gclMarker.setPopupContent(buildShopPopupHtml("gcl", gclTicket, gclActive.length, gclWait));
+      }
+
+      const qrImg = document.getElementById("hero-qr-img");
+      if (qrImg && !qrImg.dataset.loaded) {
+        const url = TePaSync.getQrPortalUrl();
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}&color=0f172a`;
+        qrImg.dataset.loaded = "1";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      runIntroCurtain();
+      bindPageTransitionLinks();
+      selectProcessStep(0);
+      recalculateRemotePrice();
+      initCampusLeafletMap();
+      TePaSync.subscribe((state) => updateStoreTelemetry(state));
+      await TePaSync.init();
+    });
+  </script>
+</body>
+</html>

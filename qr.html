@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TePa-Print QR Ticket Portal — Alkim Printing Services</title>
+  <link rel="icon" type="image/png" href="assets/tepa-print-logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    .tepa-ticket-stub {
+      position: relative;
+      background: linear-gradient(135deg, #009FE3 0%, #6366F1 52%, #E6007E 100%);
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+    .tepa-ticket-stub::before,
+    .tepa-ticket-stub::after {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      width: 8px;
+      background-size: 8px 20px;
+      background-repeat: repeat-y;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .tepa-ticket-stub::before {
+      left: 0;
+      background-image: radial-gradient(circle at 0 10px, #ffffff 4.5px, transparent 5px);
+    }
+    .tepa-ticket-stub::after {
+      right: 0;
+      background-image: radial-gradient(circle at 8px 10px, #ffffff 4.5px, transparent 5px);
+    }
+    .tepa-ticket-inner-frame {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 0.9rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased colorlib-login-backdrop">
+
+  <!-- Branded CMYK Logo Transition Curtain -->
+  <div id="page-logo-curtain" class="fixed inset-0 z-[9999] flex items-center justify-center transition-opacity duration-300" style="background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 50%, #fce7f3 100%);">
+    <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-44 h-44 sm:w-56 sm:h-56 object-contain" />
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Minimal Mobile-First Top Bar -->
+  <header class="px-3 sm:px-4 pt-4">
+    <div class="max-w-xl mx-auto flex items-center justify-between bg-white px-4 py-2 rounded-full border border-slate-200 shadow-xs">
+      <a href="index.html" class="inline-flex items-center gap-2.5 group">
+        <span class="w-9 h-9 rounded-full bg-white border-2 border-[#0284C7] flex items-center justify-center p-1 overflow-hidden">
+          <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-full h-full object-contain" />
+        </span>
+        <span class="font-extrabold text-sm text-slate-900 group-hover:text-[#0284C7] transition">Home</span>
+      </a>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-700">
+        <span class="w-2.5 h-2.5 rounded-full dot-3d-green shrink-0"></span>
+        <span id="qr-live-line-pill">0 in line • ~2 mins</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main QR Customer Ticket Container -->
+  <main class="flex-1 w-full flex flex-col items-center justify-center px-3 sm:px-4 py-5 sm:py-8">
+    <div class="max-w-xl w-full bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+      <!-- Thin 4-Segment CMYK Print Registration Bar -->
+      <div class="grid grid-cols-4 h-1.5 w-full">
+        <div class="bg-[#009FE3]"></div>
+        <div class="bg-[#E6007E]"></div>
+        <div class="bg-[#FACC15]"></div>
+        <div class="bg-[#0F172A]"></div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SHOP ICON SELECTOR GATE (SHOWN WHEN NO ?shop= PARAM)            -->
+      <!-- =============================================================== -->
+      <div id="qr-shop-selector" class="hidden bg-white">
+        <img src="assets/tepa-banner.jpg" alt="TePa-Print Banner" class="w-full h-auto block object-cover" />
+        <div class="p-5 sm:p-7 space-y-5">
+          <div class="text-center space-y-1">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 font-display">Select Print Shop</h1>
+            <p class="text-xs text-slate-500">Choose where to send your print job.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Alkim Card -->
+            <button
+              type="button"
+              onclick="chooseQrShop('alkim')"
+              class="w-full p-4 rounded-2xl border-2 border-slate-200 hover:border-[#009FE3] hover:bg-sky-50/40 bg-white text-left transition flex sm:flex-col items-center sm:text-center gap-3.5 shadow-2xs"
+            >
+              <img src="assets/Alkims.jpg" alt="Alkim Printing Services" class="w-16 h-16 rounded-2xl object-cover border border-sky-200 bg-white p-1 shrink-0" />
+              <div class="min-w-0 space-y-1">
+                <div class="text-sm font-extrabold text-slate-900 leading-tight">Alkim Printing Services</div>
+                <div class="text-xs text-slate-500">Across USTP Gate • Lapasan</div>
+                <span id="selector-alkim-count" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">0 in line</span>
+              </div>
+            </button>
+
+            <!-- GCL Card -->
+            <button
+              type="button"
+              onclick="chooseQrShop('gcl')"
+              class="w-full p-4 rounded-2xl border-2 border-slate-200 hover:border-red-500 hover:bg-red-50/30 bg-white text-left transition flex sm:flex-col items-center sm:text-center gap-3.5 shadow-2xs"
+            >
+              <img src="assets/GCL.jpg" alt="GCL Printing USTP" class="w-16 h-16 rounded-2xl object-cover border border-red-200 bg-slate-950 shrink-0" />
+              <div class="min-w-0 space-y-1">
+                <div class="text-sm font-extrabold text-slate-900 leading-tight">GCL Printing USTP</div>
+                <div class="text-xs text-slate-500">Inside Campus • Bldg. 28</div>
+                <span id="selector-gcl-count" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-extrabold">0 in line</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- TICKET FORM & STUB WRAPPER                                      -->
+      <!-- =============================================================== -->
+      <div id="qr-ticket-form-wrap">
+
+      <!-- Dynamic Full-Width Shop Banner Header -->
+      <img id="qr-header-banner" src="assets/alkim-banner.png" alt="TePa-Print Banner" class="w-full h-auto block object-cover" />
+
+      <!-- STEP 1: THUMB-FRIENDLY QR ORDER & FILE DELIVERY FORM -->
+      <form id="qr-claim-step" onsubmit="submitQrOrder(event)" class="p-4 sm:p-7 space-y-5 bg-white">
+        <div id="qr-shop-closed-banner" class="hidden p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 text-center space-y-1">
+          <div id="qr-shop-closed-title" class="text-sm font-extrabold">Queue Paused — Shop On Break</div>
+          <div id="qr-shop-closed-msg" class="text-xs font-semibold text-amber-800">This print shop is currently not accepting new queue tickets. Please check back shortly.</div>
+        </div>
+        <div class="text-center space-y-1">
+          <h1 class="text-xl font-extrabold text-slate-900">Claim Queue Ticket</h1>
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <p id="qr-form-subtitle" class="text-xs text-slate-500">Syncs directly to Alkim Shop PC.</p>
+            <button type="button" onclick="openQrShopSelector()" class="text-[11px] font-extrabold text-[#009FE3] hover:underline">Switch Shop</button>
+          </div>
+        </div>
+
+        <!-- Customer Name & Optional Contact Number -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1.5">Your Name *</label>
+            <input
+              id="qr-customer-name"
+              type="text"
+              required
+              placeholder="e.g., Juan Dela Cruz"
+              class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/60 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3] focus:ring-2 focus:ring-sky-500/15"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1.5">Contact Number <span class="text-slate-400 font-semibold">(Optional)</span></label>
+            <input
+              id="qr-customer-phone"
+              type="tel"
+              placeholder="e.g., 0917 123 4567"
+              class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/60 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3] focus:ring-2 focus:ring-sky-500/15"
+            />
+          </div>
+        </div>
+
+        <!-- Service & Quantity -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div id="qr-service-col" class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-800 mb-1.5">Service</label>
+            <select
+              id="qr-customer-service"
+              onchange="onQrServiceChange()"
+              class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50/60 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3]"
+            >
+              <option value="doc_print" data-label="Document Printing">Document Printing</option>
+            </select>
+          </div>
+          <div id="qr-qty-wrap">
+            <label id="qr-qty-label" class="block text-xs font-bold text-slate-800 mb-1.5">Qty</label>
+            <input
+              id="qr-customer-qty"
+              type="number"
+              min="1"
+              value="5"
+              oninput="recalcQrTotal()"
+              class="w-full min-h-[48px] px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50/60 text-sm font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3]"
+            />
+          </div>
+        </div>
+
+        <!-- Conditional Alkim Sub-Options -->
+        <div id="qr-alkim-suboptions" class="hidden p-4 rounded-2xl bg-sky-50/60 border border-sky-200 space-y-3"></div>
+
+        <!-- 3 FULL-WIDTH THUMB-FRIENDLY DELIVERY CARDS -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-800">Send File Via *</label>
+            <span class="text-[11px] font-bold text-[#009FE3]">Pick 1</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <!-- Option 1: Sent through Gmail -->
+            <button
+              type="button"
+              id="qr-opt-gmail"
+              onclick="selectDeliveryMethod('gmail')"
+              class="w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-amber-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+            >
+              <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+                <img src="assets/Gmail-Logo-PNG-1.png" alt="Gmail" class="w-full h-full object-contain" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm sm:text-xs font-extrabold text-slate-900 leading-tight">Sent through Gmail</div>
+                <div class="text-xs sm:text-[10px] text-slate-500 mt-0.5">Email to shop</div>
+              </div>
+            </button>
+
+            <!-- Option 2: Messenger / FB -->
+            <button
+              type="button"
+              id="qr-opt-messenger"
+              onclick="selectDeliveryMethod('messenger')"
+              class="w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-pink-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+            >
+              <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 p-1.5 flex items-center justify-center shrink-0 shadow-2xs">
+                <img src="assets/Facebook-Messenger-Logo.png" alt="Messenger" class="w-full h-full object-contain" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm sm:text-xs font-extrabold text-slate-900 leading-tight">Messenger / FB</div>
+                <div class="text-xs sm:text-[10px] text-slate-500 mt-0.5">Sent via chat</div>
+              </div>
+            </button>
+
+            <!-- Option 3: Upload File Here -->
+            <button
+              type="button"
+              id="qr-opt-upload"
+              onclick="selectDeliveryMethod('upload')"
+              class="w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+            >
+              <div class="w-10 h-10 rounded-xl bg-[#009FE3] text-white flex items-center justify-center shrink-0 shadow-2xs">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm sm:text-xs font-extrabold text-slate-900 leading-tight">Upload File Here</div>
+                <div class="text-xs sm:text-[10px] text-slate-500 mt-0.5 font-semibold">Direct to Shop PC</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- PANEL A: Gmail Details -->
+          <div id="qr-panel-gmail" class="hidden p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-white border border-amber-200 text-xs">
+              <div>
+                <span class="text-[10px] uppercase font-extrabold text-amber-700 block">Shop Gmail:</span>
+                <span id="qr-shop-gmail" class="font-bold text-slate-900 select-all break-all">alkimprinting.ustp@gmail.com</span>
+              </div>
+              <button type="button" onclick="copyShopGmail()" class="w-full sm:w-auto min-h-[42px] px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold text-xs transition shrink-0">
+                Copy Email
+              </button>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">Your Gmail or Subject *</label>
+              <input
+                id="qr-gmail-detail"
+                type="text"
+                placeholder="e.g., juandelacruz@gmail.com"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#009FE3]"
+              />
+            </div>
+          </div>
+
+          <!-- PANEL B: Messenger / FB Details -->
+          <div id="qr-panel-messenger" class="hidden p-4 rounded-2xl bg-pink-50/70 border border-pink-300 space-y-3">
+            <div id="qr-fb-page-note" class="p-3 rounded-xl bg-white border border-pink-200 text-xs text-slate-700">
+              Send file to <strong class="text-slate-900">Alkim Printing Services</strong> on Messenger.
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">Your FB / Messenger Name *</label>
+              <input
+                id="qr-messenger-detail"
+                type="text"
+                placeholder="e.g., Juan Dela Cruz"
+                class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-900 focus:outline-none focus:border-[#E6007E]"
+              />
+            </div>
+          </div>
+
+          <!-- PANEL C: Upload File Here -->
+          <div id="qr-panel-upload" class="space-y-2.5">
+            <input
+              id="qr-file-input"
+              type="file"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.txt"
+              onchange="handleFileSelection(event)"
+              class="hidden"
+            />
+            <button
+              type="button"
+              id="qr-dropzone"
+              onclick="document.getElementById('qr-file-input').click()"
+              ondragover="handleDragOver(event)"
+              ondragleave="handleDragLeave(event)"
+              ondrop="handleDrop(event)"
+              class="w-full p-5 rounded-2xl bg-slate-50 border border-slate-300 hover:bg-slate-100/80 transition text-center space-y-2"
+            >
+              <div class="w-11 h-11 mx-auto rounded-2xl bg-white border border-slate-200 text-[#0284C7] flex items-center justify-center shadow-2xs">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              </div>
+              <div class="text-sm font-extrabold text-slate-900">Tap to Choose File</div>
+              <div class="text-xs text-slate-500">PDF, DOCX, PPTX, PNG, JPG • Max 25 MB</div>
+              <div id="qr-upload-sync-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-700">
+                Direct sync to Alkim Shop PC
+              </div>
+            </button>
+
+            <div id="qr-file-preview" class="hidden p-3.5 rounded-2xl bg-slate-50 border border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div class="min-w-0">
+                  <div id="qr-file-name" class="text-xs font-extrabold text-slate-900 truncate">document.pdf</div>
+                  <div id="qr-file-size" class="text-[11px] text-[#009FE3] font-bold">0 KB • Ready</div>
+                </div>
+              </div>
+              <button type="button" onclick="clearSelectedFile()" class="w-full sm:w-auto min-h-[40px] px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-rose-300 text-rose-600 text-xs font-extrabold shrink-0 transition">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rush & Notes -->
+        <div class="space-y-3">
+          <label class="w-full min-h-[48px] flex items-center justify-between px-4 py-3 rounded-xl bg-pink-50/70 border border-pink-200 cursor-pointer select-none">
+            <div class="flex items-center gap-2.5">
+              <input id="qr-rush-check" type="checkbox" onchange="recalcQrTotal()" class="w-5 h-5 accent-[#E6007E] rounded" />
+              <span class="text-xs font-extrabold text-[#E6007E]">Rush Priority (+₱10)</span>
+            </div>
+            <span class="text-[11px] text-slate-500 font-bold">Optional</span>
+          </label>
+
+          <input
+            id="qr-notes"
+            type="text"
+            placeholder="Notes (optional, e.g. pages 1-5)"
+            class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium bg-slate-50/60 text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3]"
+          />
+        </div>
+
+        <!-- Payment Method Selector & Receipt Upload -->
+        <div id="qr-payment-wrap" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-800">Payment Method</label>
+            <span class="text-[11px] font-bold text-[#009FE3]">Select 1</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="qr-pay-cash" onclick="selectQrPayment('Cash')" class="min-h-[42px] px-3 py-2 rounded-xl border-2 border-[#009FE3] bg-sky-50 text-[#009FE3] text-xs font-extrabold transition">Cash</button>
+            <button type="button" id="qr-pay-gcash" onclick="selectQrPayment('GCash')" class="min-h-[42px] px-3 py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50/50 text-slate-700 text-xs font-extrabold transition">GCash</button>
+            <button type="button" id="qr-pay-gotyme" onclick="selectQrPayment('GoTyme')" class="min-h-[42px] px-3 py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50/50 text-slate-700 text-xs font-extrabold transition">GoTyme</button>
+          </div>
+
+          <div id="qr-payment-proof-box" class="hidden p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-3 text-xs">
+            <div id="qr-payment-account-details"></div>
+
+            <input id="qr-receipt-input" type="file" accept="image/*" onchange="handleReceiptSelection(event)" class="hidden" />
+            <button
+              type="button"
+              id="qr-receipt-btn"
+              onclick="document.getElementById('qr-receipt-input').click()"
+              class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-extrabold transition inline-flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4 text-[#0284C7]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>Attach Payment Screenshot (Optional)</span>
+            </button>
+
+            <div id="qr-receipt-preview" class="hidden p-2.5 rounded-xl bg-white border border-sky-200 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img id="qr-receipt-thumb" src="" alt="Receipt" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0" />
+                <div class="min-w-0">
+                  <div id="qr-receipt-name" class="text-xs font-extrabold text-slate-900 truncate">receipt.png</div>
+                  <div class="text-[10px] font-bold text-emerald-700">Receipt Attached</div>
+                </div>
+              </div>
+              <button type="button" onclick="clearSelectedReceipt()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-extrabold shrink-0 transition">
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estimated Total Bar -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 block">Estimated Total</span>
+            <span id="qr-price-breakdown" class="text-xs text-[#009FE3] font-bold">5 unit(s) × ₱2</span>
+          </div>
+          <div id="qr-price-total" class="text-2xl font-extrabold text-slate-900">₱10.00</div>
+        </div>
+
+        <!-- Primary CTA -->
+        <button
+          id="qr-submit-btn"
+          type="submit"
+          class="brand-pill-btn w-full min-h-[52px] py-3.5 px-5 rounded-full text-white font-extrabold text-sm uppercase tracking-wide transition active:scale-[0.98]"
+        >
+          Claim Ticket &amp; Send
+        </button>
+
+        <div id="qr-payment-footer" class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 text-center">
+          Advance payment: <strong class="text-slate-800">0975 331 7229</strong> •
+          <a href="https://www.facebook.com/alkim.felias" target="tepa_messenger_tab" class="font-bold text-[#1877F2] hover:underline">Alkim FB</a>
+        </div>
+      </form>
+
+      <!-- STEP 2: EMOJI-FREE FRAMED LIVE DIGITAL TICKET STUB -->
+      <div id="qr-ticket-step" class="hidden p-5 sm:p-8 space-y-5 text-center bg-white">
+        <div id="qr-turn-banner" class="hidden p-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white shadow-xl border-2 border-emerald-300 space-y-1.5 animate-pulse">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-[11px] font-extrabold uppercase tracking-widest">
+            <span class="w-2 h-2 rounded-full bg-white"></span>
+            <span>NOW SERVING</span>
+          </div>
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight font-display">IT'S YOUR TURN!</div>
+          <div id="qr-turn-shop-msg" class="text-xs sm:text-sm font-bold text-white/95">Proceed to Alkim Printing Services counter.</div>
+        </div>
+
+        <div id="qr-done-banner" class="hidden p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 space-y-1">
+          <div class="text-lg font-extrabold font-display">ORDER COMPLETED</div>
+          <div id="qr-done-shop-msg" class="text-xs font-semibold">Thank you for printing with Alkim Printing Services!</div>
+        </div>
+
+        <!-- Scalloped CMYK Ticket Stub -->
+        <div id="qr-ticket-stub-card" class="tepa-ticket-stub p-5 sm:p-6 text-center shadow-lg transition-all">
+          <div class="tepa-ticket-inner-frame p-4 sm:p-5">
+            <!-- Top Stub Header -->
+            <div class="inline-flex items-center gap-3 bg-white/95 text-slate-900 px-4 py-2 rounded-full shadow-xs">
+              <img id="qr-ticket-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+              <span id="qr-ticket-shop-name" class="text-sm font-extrabold tracking-tight text-slate-900">Alkim Printing Services</span>
+            </div>
+
+            <!-- Hairline Divider with Semicircular Notch Cutouts -->
+            <div class="relative my-4 border-t border-white/25">
+              <span class="absolute -left-7 -top-2.5 w-5 h-5 rounded-full bg-white"></span>
+              <span class="absolute -right-7 -top-2.5 w-5 h-5 rounded-full bg-white"></span>
+            </div>
+
+            <!-- Queue Number Solid White Card -->
+            <div class="bg-white rounded-2xl px-8 py-4 shadow-md border border-white/90 inline-flex flex-col items-center justify-center">
+              <span class="text-[10px] font-extrabold tracking-widest text-slate-400 uppercase">QUEUE NUMBER</span>
+              <div id="stub-ticket-number" class="text-5xl sm:text-6xl font-black brand-gradient-text tracking-tight leading-none mt-1 font-display">#001</div>
+            </div>
+
+            <!-- Customer & Order Details White Backing Box -->
+            <div class="mt-4 bg-white/95 rounded-2xl px-4 py-3 shadow-xs max-w-sm mx-auto space-y-1.5">
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <span id="stub-ticket-holder" class="text-base font-extrabold text-slate-900">Customer Name</span>
+                <span id="stub-rush-pill" class="hidden px-2.5 py-0.5 rounded-full bg-pink-100 text-[#E6007E] border border-pink-200 text-[10px] font-extrabold uppercase">RUSH</span>
+              </div>
+              <div id="stub-ticket-service" class="text-xs font-bold text-slate-600">Doc Print (Short/A4) • ₱10.00</div>
+            </div>
+
+            <!-- Uploaded File / Delivery Pill -->
+            <div id="stub-delivery-pill" class="mt-3 bg-sky-50 border border-sky-200 text-slate-800 rounded-xl px-3.5 py-1.5 text-xs font-bold max-w-[260px] sm:max-w-sm truncate block mx-auto">
+              File Synced
+            </div>
+
+            <!-- Queue Status Dark Pill -->
+            <div class="mt-3">
+              <div id="stub-status-pill" class="inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xs">
+                <span class="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse shrink-0"></span>
+                <span>People ahead: 0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+          <span id="qr-sent-shop-label" class="text-[#009FE3] font-extrabold block mb-0.5">Sent to Alkim Shop PC</span>
+          Keep this tab open for live <strong>IT'S YOUR TURN!</strong> alerts.
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+          <button onclick="resetQrPortal()" class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+            + New Order
+          </button>
+          <a href="index.html" class="w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-extrabold inline-flex items-center justify-center transition">
+            Back to Storefront
+          </a>
+        </div>
+      </div>
+      </div><!-- /#qr-ticket-form-wrap -->
+    </div>
+
+    <!-- Lost Your Screen? Find My Ticket Recovery Box -->
+    <div id="ticket-recovery-wrap" class="max-w-xl w-full mt-4 text-center space-y-2.5">
+      <button
+        type="button"
+        onclick="toggleFindTicketBox()"
+        class="text-xs font-extrabold text-white/95 hover:text-white underline underline-offset-4 drop-shadow-xs"
+      >
+        Lost your screen? Find My Ticket
+      </button>
+
+      <form
+        id="find-ticket-form"
+        onsubmit="findMyActiveTicket(event)"
+        class="hidden bg-white/95 backdrop-blur-md rounded-2xl border border-white/70 shadow-xl p-3.5 flex flex-col sm:flex-row gap-2"
+      >
+        <input
+          id="find-ticket-query"
+          type="text"
+          required
+          placeholder="Enter your Name or Ticket # (e.g. #004)"
+          class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-[#009FE3]"
+        />
+        <button
+          type="submit"
+          class="brand-pill-btn min-h-[44px] px-5 py-2 rounded-xl text-white text-xs font-extrabold shrink-0"
+        >
+          Find Ticket
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="js/tepa-sync.js?v=26"></script>
+  <script>
+    const SHOP_CONFIGS = {
+      alkim: {
+        key: "alkim",
+        name: "Alkim Printing Services",
+        displayName: "Alkim Printing Services",
+        logo: "assets/Alkims.jpg",
+        shortPc: "Alkim Shop PC",
+        subtitle: "Syncs directly to Alkim Shop PC.",
+        banner: "assets/alkim-banner.png",
+        title: "TePa-Print QR Ticket Portal — Alkim Printing Services",
+        gmail: "alkimprinting.ustp@gmail.com",
+        fbNote: 'Send file to <strong class="text-slate-900">Alkim Printing Services</strong> on Messenger.',
+        footerHtml: 'Advance payment: <strong class="text-slate-800">0975 331 7229</strong> • <a href="https://www.facebook.com/alkim.felias" target="tepa_messenger_tab" class="font-bold text-[#1877F2] hover:underline">Alkim FB</a>',
+        rates: [
+          { label: "Doc Print (Short/A4)", price: "₱2 / pg", unitPrice: 2 },
+          { label: "Doc Print (Long)", price: "₱3 / pg", unitPrice: 3 },
+          { label: "Colored Print", price: "₱5 / pg", unitPrice: 5 },
+          { label: "A3 Blueprint / Poster", price: "₱15 / pg", unitPrice: 15 },
+          { label: "Xerox / Photocopy", price: "₱2 / pg", unitPrice: 2 },
+          { label: "Photo / ID Package", price: "₱50 / set", unitPrice: 50 },
+          { label: "Book Binding", price: "₱80 / book", unitPrice: 80 }
+        ]
+      },
+      gcl: {
+        key: "gcl",
+        name: "GCL Printing USTP (Bldg. 28)",
+        displayName: "GCL Printing USTP",
+        logo: "assets/GCL.jpg",
+        shortPc: "GCL Shop PC",
+        subtitle: "Syncs directly to GCL Printing USTP.",
+        banner: "assets/tepa-banner.jpg",
+        title: "TePa-Print QR Ticket Portal — GCL Printing USTP",
+        gmail: "gclprinting.ustp@gmail.com",
+        fbNote: 'Send file to <strong class="text-slate-900">GCL Printing USTP (Bldg. 28)</strong> on Messenger.',
+        footerHtml: 'Pickup at <strong class="text-slate-800">USTP Building 28</strong> • <a href="https://www.facebook.com/profile.php?id=61595468135556" target="tepa_messenger_tab" class="font-bold text-[#1877F2] hover:underline">TePa-Print FB</a>',
+        rates: [
+          { label: "Doc Print (Short/A4)", price: "₱2 / pg", unitPrice: 2 },
+          { label: "Doc Print (Long)", price: "₱3 / pg", unitPrice: 3 },
+          { label: "Colored Print", price: "₱5 / pg", unitPrice: 5 },
+          { label: "A3 Blueprint / Poster", price: "₱15 / pg", unitPrice: 15 },
+          { label: "Booklet / Thesis Binding", price: "₱45 / set", unitPrice: 45 }
+        ]
+      }
+    };
+
+    const ALKIM_SERVICE_CATEGORIES = [
+      { key: "doc_print", label: "Document Printing" },
+      { key: "xerox", label: "Xerox / Photocopying" },
+      { key: "photo_id", label: "Photo / ID Picture" },
+      { key: "book_binding", label: "Book Binding" },
+      { key: "lamination", label: "Lamination" },
+      { key: "tarpaulin", label: "Tarpaulin" },
+      { key: "vinyl_stickers", label: "Vinyl Stickers" },
+      { key: "mugs", label: "Mugs" },
+      { key: "other", label: "Other / Counter Inquiry" }
+    ];
+
+    const ALKIM_PHOTO_PACKAGES = {
+      standard: [
+        { label: "1x1 (16 pcs)", price: 40 },
+        { label: "2x2 (4 pcs)", price: 40 },
+        { label: "2x2 (3 pcs) + 1x1 (4 pcs)", price: 40 },
+        { label: "Passport Size (5 pcs)", price: 40 },
+        { label: "PDS Size (5 pcs)", price: 50 },
+        { label: "PRC Size (5 pcs)", price: 50 },
+        { label: "2x2 w/ Name (4 pcs)", price: 50 },
+        { label: "1x1 w/ Name (16 pcs)", price: 50 },
+        { label: "2x2 & 1x1 w/ Name", price: 50 },
+        { label: "Whole Body (2 pcs)", price: 40 },
+        { label: "Half Body (2 pcs)", price: 40 },
+        { label: "3R Print", price: 10 },
+        { label: "4R Print", price: 15 },
+        { label: "5R Print", price: 20 },
+        { label: "A5 Print", price: 25 }
+      ],
+      pnp: [
+        { label: "PNP Applicant — 1x1 / 2x2 Standard", price: 40 },
+        { label: "PNP Applicant — 2x2 w/ Name & Tag", price: 50 },
+        { label: "PNP Applicant — Whole Body / Bust", price: 50 }
+      ]
+    };
+
+    let activeQrShopKey = "alkim";
+    let SHOP_META = SHOP_CONFIGS.alkim;
+    let selectedDelivery = "upload";
+    let selectedPaymentMethod = "Cash";
+    let selectedFile = null;
+    let selectedReceiptFile = null;
+    let activeTicketCode = null;
+    let lastKnownTicketStatus = null;
+
+    function selectQrPayment(method) {
+      selectedPaymentMethod = method || "Cash";
+      const map = { Cash: "qr-pay-cash", GCash: "qr-pay-gcash", GoTyme: "qr-pay-gotyme" };
+      Object.keys(map).forEach((k) => {
+        const btn = document.getElementById(map[k]);
+        if (!btn) return;
+        btn.className = k === selectedPaymentMethod
+          ? "min-h-[42px] px-3 py-2 rounded-xl border-2 border-[#009FE3] bg-sky-50 text-[#009FE3] text-xs font-extrabold transition"
+          : "min-h-[42px] px-3 py-2 rounded-xl border-2 border-slate-200 bg-white hover:bg-sky-50/50 text-slate-700 text-xs font-extrabold transition";
+      });
+      const proofBox = document.getElementById("qr-payment-proof-box");
+      const detailsEl = document.getElementById("qr-payment-account-details");
+      if (!proofBox || !detailsEl) return;
+
+      if (selectedPaymentMethod === "GCash" || selectedPaymentMethod === "GoTyme") {
+        proofBox.classList.remove("hidden");
+        if (activeQrShopKey === "alkim") {
+          const isGcash = selectedPaymentMethod === "GCash";
+          const accNum = isGcash ? "0975 331 7229" : "010711147069";
+          const rawNum = isGcash ? "09753317229" : "010711147069";
+          const qrImg = isGcash ? "assets/alkim-gcash-qr.png" : "assets/alkim-gotyme-qr.png";
+          detailsEl.innerHTML = `
+            <div class="flex flex-col items-center gap-3">
+              <div class="w-full flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#009FE3]">${selectedPaymentMethod} Payment Details</div>
+                  <div class="font-bold text-slate-900 mt-0.5">Account Name: Almera Grace Andalesio</div>
+                  <div class="font-extrabold text-slate-900">Account Number: <span class="select-all">${accNum}</span></div>
+                </div>
+                <button type="button" onclick="copyPaymentNumber('${rawNum}', '${selectedPaymentMethod}')" class="px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-[#009FE3] font-extrabold text-xs shrink-0 transition">Copy</button>
+              </div>
+              <div class="w-full max-w-[230px] rounded-2xl overflow-hidden border border-sky-200 bg-white shadow-sm p-1.5">
+                <img src="${qrImg}" alt="Alkim ${selectedPaymentMethod} QR" class="w-full h-auto rounded-xl block object-contain" />
+              </div>
+              <a href="${qrImg}" download="Alkim-${selectedPaymentMethod}-QR.png" class="text-[11px] font-extrabold text-[#009FE3] hover:underline">⬇ Save ${selectedPaymentMethod} QR to Phone</a>
+            </div>
+          `;
+        } else {
+          detailsEl.innerHTML = `
+            <div class="font-semibold text-slate-700">Pay via GCash / GoTyme at <strong class="text-slate-900">GCL Printing USTP (Bldg. 28)</strong> counter or attach screenshot below.</div>
+          `;
+        }
+      } else {
+        proofBox.classList.add("hidden");
+      }
+    }
+
+    function handleReceiptSelection(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 15 * 1024 * 1024) {
+        showToast("Image Too Large", "Max receipt image size is 15 MB.");
+        return;
+      }
+      selectedReceiptFile = file;
+      const thumb = document.getElementById("qr-receipt-thumb");
+      const nameEl = document.getElementById("qr-receipt-name");
+      if (thumb) thumb.src = URL.createObjectURL(file);
+      if (nameEl) nameEl.textContent = file.name;
+      const prev = document.getElementById("qr-receipt-preview");
+      const btn = document.getElementById("qr-receipt-btn");
+      if (prev) prev.classList.remove("hidden");
+      if (btn) btn.classList.add("hidden");
+    }
+
+    function clearSelectedReceipt() {
+      selectedReceiptFile = null;
+      const inp = document.getElementById("qr-receipt-input");
+      if (inp) inp.value = "";
+      const prev = document.getElementById("qr-receipt-preview");
+      const btn = document.getElementById("qr-receipt-btn");
+      if (prev) prev.classList.add("hidden");
+      if (btn) btn.classList.remove("hidden");
+    }
+
+    function copyPaymentNumber(num, label) {
+      if (navigator.clipboard) navigator.clipboard.writeText(num).catch(() => {});
+      showToast(`${label} Number Copied!`, `${num} — Almera Grace Andalesio`);
+    }
+
+    function onQrServiceChange() {
+      renderQrAlkimSuboptions();
+      recalcQrTotal();
+    }
+
+    function updateQrDocPaperOptions() {
+      const colorEl = document.getElementById("qr-doc-color");
+      const sizeEl = document.getElementById("qr-doc-size");
+      if (!colorEl || !sizeEl) return;
+      const color = colorEl.value;
+      if (color === "bw") {
+        sizeEl.innerHTML = `
+          <option value="2" data-label="Short (₱2/pg)">Short — ₱2 / pg</option>
+          <option value="2" data-label="A4 (₱2/pg)">A4 — ₱2 / pg</option>
+          <option value="3" data-label="Long (₱3/pg)">Long — ₱3 / pg</option>
+          <option value="quote" data-label="A3 B&W">A3 (Counter Quote)</option>
+          <option value="quote" data-label="A0/A1/A2/Other">A0 / A1 / A2 / Other (Counter Quote)</option>
+        `;
+      } else if (color === "colored") {
+        sizeEl.innerHTML = `
+          <option value="quote" data-label="Short Colored">Short (Counter Quote)</option>
+          <option value="quote" data-label="A4 Colored">A4 (Counter Quote)</option>
+          <option value="quote" data-label="Long Colored">Long (Counter Quote)</option>
+          <option value="quote" data-label="A3 Colored">A3 (Counter Quote)</option>
+          <option value="quote" data-label="Other Colored">Other (Counter Quote)</option>
+        `;
+      } else {
+        sizeEl.innerHTML = `
+          <option value="40" data-label="Photo Paper A4 (₱40)">A4 Photo Paper — ₱40 / pg</option>
+          <option value="70" data-label="Photo Paper A3 (₱70)">A3 Photo Paper — ₱70 / pg</option>
+          <option value="quote" data-label="Photo Paper A0-A2/Other">A0 / A1 / A2 / Other (Counter Quote)</option>
+        `;
+      }
+      recalcQrTotal();
+    }
+
+    function toggleQrHardboundInput() {
+      const bindType = document.getElementById("qr-bind-type");
+      const wrap = document.getElementById("qr-hardbound-wrap");
+      if (bindType && wrap) {
+        wrap.classList.toggle("hidden", bindType.value !== "Hardbound");
+      }
+    }
+
+    function renderQrAlkimSuboptions() {
+      const box = document.getElementById("qr-alkim-suboptions");
+      const qtyWrap = document.getElementById("qr-qty-wrap");
+      const qtyLabel = document.getElementById("qr-qty-label");
+      const svcCol = document.getElementById("qr-service-col");
+      if (!box) return;
+
+      if (activeQrShopKey !== "alkim") {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        if (qtyWrap) qtyWrap.classList.remove("hidden");
+        if (qtyLabel) qtyLabel.textContent = "Qty";
+        if (svcCol) svcCol.className = "sm:col-span-2";
+        return;
+      }
+
+      const cat = document.getElementById("qr-customer-service").value;
+      box.classList.remove("hidden");
+
+      const hideTopQty = ["doc_print", "xerox", "book_binding", "other"].includes(cat);
+      if (qtyWrap) qtyWrap.classList.toggle("hidden", hideTopQty);
+      if (svcCol) svcCol.className = hideTopQty ? "sm:col-span-3" : "sm:col-span-2";
+      if (qtyLabel) qtyLabel.textContent = cat === "photo_id" ? "Sets / Sheets" : "Qty";
+
+      if (cat === "doc_print") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Print Color</label>
+              <select id="qr-doc-color" onchange="updateQrDocPaperOptions()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="bw">Black &amp; White</option>
+                <option value="colored">Colored (Counter Quote)</option>
+                <option value="photo">Photo Paper</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Paper Size</label>
+              <select id="qr-doc-size" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Pages</label>
+              <input id="qr-doc-pages" type="number" min="1" value="5" oninput="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Copies</label>
+              <input id="qr-doc-copies" type="number" min="1" value="1" oninput="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            </div>
+          </div>
+        `;
+        updateQrDocPaperOptions();
+      } else if (cat === "xerox") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Paper Size</label>
+              <select id="qr-xerox-size" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="2" data-label="Short (₱2/pg)">Short — ₱2 / pg</option>
+                <option value="3" data-label="Long (₱3/pg)">Long — ₱3 / pg</option>
+                <option value="2" data-label="A4 (₱2/pg)">A4 — ₱2 / pg</option>
+                <option value="quote" data-label="Other">Other (Counter Quote)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Sides</label>
+              <select id="qr-xerox-sides" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="Single-Sided">Single-Sided</option>
+                <option value="Back-to-Back">Back-to-Back</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Total Pages to Copy</label>
+              <input id="qr-xerox-pages" type="number" min="1" value="5" oninput="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900" />
+            </div>
+          </div>
+          <p class="text-[11px] font-semibold text-sky-800">File upload is optional for Xerox — you may hand physical pages/books directly at the cashier.</p>
+        `;
+      } else if (cat === "photo_id") {
+        const stdOpts = ALKIM_PHOTO_PACKAGES.standard.map((p) => `<option value="${p.price}" data-label="${TePaSync.escapeHtml(p.label)}">${TePaSync.escapeHtml(p.label)} — ₱${p.price}</option>`).join("");
+        const pnpOpts = ALKIM_PHOTO_PACKAGES.pnp.map((p) => `<option value="${p.price}" data-label="${TePaSync.escapeHtml(p.label)}">${TePaSync.escapeHtml(p.label)} — ₱${p.price}</option>`).join("");
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Photo / ID Package</label>
+            <select id="qr-photo-pkg" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+              <optgroup label="Standard Packages">${stdOpts}</optgroup>
+              <optgroup label="PNP Applicant">${pnpOpts}</optgroup>
+            </select>
+          </div>
+        `;
+      } else if (cat === "book_binding") {
+        box.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Binding Type</label>
+              <select id="qr-bind-type" onchange="toggleQrHardboundInput(); recalcQrTotal();" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="Ring Bind">Ring Bind</option>
+                <option value="Soft Bind">Soft Bind</option>
+                <option value="Hardbound">Hardbound</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Document Size</label>
+              <select id="qr-bind-size" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="Short">Short</option>
+                <option value="Long">Long</option>
+                <option value="A4">A4</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Printing Needed?</label>
+              <select id="qr-bind-print" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+                <option value="Already have physical pages">Already have physical pages</option>
+                <option value="Print first then bind">Print first then bind</option>
+              </select>
+            </div>
+          </div>
+          <div id="qr-hardbound-wrap" class="hidden">
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Hardbound Cover Color / Foil Text</label>
+            <input id="qr-hardbound-text" type="text" placeholder="e.g., Maroon w/ gold foil" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-900" />
+          </div>
+        `;
+      } else if (cat === "lamination") {
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Lamination Size</label>
+            <select id="qr-lam-size" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+              <option value="30" data-label="ID Size (₱30)">ID Size — ₱30</option>
+              <option value="60" data-label="A4 (₱60)">A4 — ₱60</option>
+              <option value="70" data-label="Long (₱70)">Long — ₱70</option>
+              <option value="quote" data-label="Other">Other (Counter Quote)</option>
+            </select>
+          </div>
+        `;
+      } else if (cat === "tarpaulin") {
+        box.innerHTML = `
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tarpaulin Size</label>
+            <select id="qr-tarp-size" onchange="recalcQrTotal()" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-900">
+              <option value="2x3">2x3 ft (Counter Quote)</option>
+              <option value="2x4">2x4 ft (Counter Quote)</option>
+              <option value="Other">Other Size (Counter Quote)</option>
+            </select>
+          </div>
+          <p class="text-[11px] font-semibold text-sky-800">Upload your Tarpaulin design file below (or send via Gmail/Messenger).</p>
+        `;
+      } else if (cat === "vinyl_stickers" || cat === "mugs") {
+        const label = cat === "mugs" ? "Mug" : "Vinyl Sticker";
+        box.innerHTML = `
+          <p class="text-xs font-bold text-sky-900">Custom ${label} Design — Counter Quote</p>
+          <p class="text-[11px] text-slate-600">Upload your custom design file below or send via Gmail/Messenger. Final price will be quoted at the counter.</p>
+        `;
+      } else {
+        box.innerHTML = `
+          <p class="text-xs font-bold text-sky-900">Other / Counter Inquiry</p>
+          <p class="text-[11px] text-slate-600">Get your queue number directly &amp; settle details at the counter. File upload is optional.</p>
+        `;
+      }
+    }
+
+    function openQrShopSelector() {
+      document.getElementById("qr-ticket-form-wrap").classList.add("hidden");
+      document.getElementById("qr-shop-selector").classList.remove("hidden");
+      renderLiveState(TePaSync.getState());
+    }
+
+    function chooseQrShop(shopKey, pushUrl = true) {
+      activeQrShopKey = shopKey === "gcl" ? "gcl" : "alkim";
+      SHOP_META = SHOP_CONFIGS[activeQrShopKey];
+
+      if (pushUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("shop", activeQrShopKey);
+        window.history.replaceState({}, "", url.toString());
+      }
+
+      document.title = SHOP_META.title;
+      document.getElementById("qr-header-banner").src = SHOP_META.banner;
+      document.getElementById("qr-form-subtitle").textContent = SHOP_META.subtitle;
+      document.getElementById("qr-shop-gmail").textContent = SHOP_META.gmail;
+      document.getElementById("qr-fb-page-note").innerHTML = SHOP_META.fbNote;
+      document.getElementById("qr-upload-sync-pill").textContent = `Direct sync to ${SHOP_META.shortPc}`;
+      document.getElementById("qr-payment-footer").innerHTML = SHOP_META.footerHtml;
+      document.getElementById("qr-turn-shop-msg").textContent = `Proceed to ${SHOP_META.name} counter.`;
+      document.getElementById("qr-done-shop-msg").textContent = `Thank you for printing with ${SHOP_META.name}!`;
+      document.getElementById("qr-sent-shop-label").textContent = `Sent to ${SHOP_META.shortPc}`;
+      const stubShopLogo = document.getElementById("qr-ticket-shop-logo");
+      const stubShopName = document.getElementById("qr-ticket-shop-name");
+      if (stubShopLogo) stubShopLogo.src = SHOP_META.logo;
+      if (stubShopName) stubShopName.textContent = SHOP_META.displayName;
+
+      const svcSelect = document.getElementById("qr-customer-service");
+      if (svcSelect) {
+        if (activeQrShopKey === "alkim") {
+          svcSelect.innerHTML = ALKIM_SERVICE_CATEGORIES
+            .map((c) => `<option value="${c.key}" data-label="${TePaSync.escapeHtml(c.label)}">${TePaSync.escapeHtml(c.label)}</option>`)
+            .join("");
+        } else if (Array.isArray(SHOP_META.rates)) {
+          svcSelect.innerHTML = SHOP_META.rates
+            .map((r) => `<option value="${r.unitPrice}" data-label="${TePaSync.escapeHtml(r.label)}">${TePaSync.escapeHtml(r.label)} (${TePaSync.escapeHtml(r.price)})</option>`)
+            .join("");
+        }
+      }
+
+      const payWrap = document.getElementById("qr-payment-wrap");
+      if (payWrap) payWrap.classList.remove("hidden");
+      selectQrPayment(selectedPaymentMethod);
+      renderQrAlkimSuboptions();
+      recalcQrTotal();
+
+      document.getElementById("qr-shop-selector").classList.add("hidden");
+      document.getElementById("qr-ticket-form-wrap").classList.remove("hidden");
+      renderLiveState(TePaSync.getState());
+    }
+
+    function showToast(title, message) {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto max-w-sm bg-white border border-slate-200 rounded-2xl shadow-xl p-4 space-y-1 transition-all duration-300";
+      toast.innerHTML = `
+        <div class="text-xs font-extrabold text-slate-900">${TePaSync.escapeHtml(title)}</div>
+        <div class="text-xs text-slate-600 leading-snug">${TePaSync.escapeHtml(message)}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function selectDeliveryMethod(method) {
+      selectedDelivery = method;
+      const styles = {
+        gmail: {
+          active: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2",
+          idle: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-amber-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+        },
+        messenger: {
+          active: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-pink-400 bg-pink-50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2",
+          idle: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-pink-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+        },
+        upload: {
+          active: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-[#009FE3] bg-sky-50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2",
+          idle: "w-full min-h-[62px] p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50/50 text-left transition flex sm:flex-col items-center sm:items-start gap-3 sm:gap-2"
+        }
+      };
+
+      ["gmail", "messenger", "upload"].forEach((m) => {
+        const btn = document.getElementById("qr-opt-" + m);
+        const panel = document.getElementById("qr-panel-" + m);
+        if (btn) btn.className = m === method ? styles[m].active : styles[m].idle;
+        if (panel) panel.classList.toggle("hidden", m !== method);
+      });
+    }
+
+    function copyShopGmail() {
+      if (navigator.clipboard) navigator.clipboard.writeText(SHOP_META.gmail);
+      showToast("Gmail Copied!", SHOP_META.gmail);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById("qr-dropzone").classList.add("bg-sky-100");
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById("qr-dropzone").classList.remove("bg-sky-100");
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      handleDragLeave(e);
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) attachFile(file);
+    }
+
+    function handleFileSelection(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) attachFile(file);
+    }
+
+    async function attachFile(file) {
+      if (file.size > 25 * 1024 * 1024) {
+        showToast("File Too Large", "Max direct upload size is 25 MB.");
+        return;
+      }
+      selectedFile = file;
+      document.getElementById("qr-file-name").textContent = file.name;
+      document.getElementById("qr-file-size").textContent = `${TePaSync.formatFileSize(file.size)} • Ready`;
+      document.getElementById("qr-file-preview").classList.remove("hidden");
+      document.getElementById("qr-dropzone").classList.add("hidden");
+
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (isPdf) {
+        try {
+          const arrayBuf = await file.arrayBuffer();
+          let pageCount = 0;
+          if (typeof PDFLib !== "undefined" && PDFLib.PDFDocument) {
+            try {
+              const pdfDoc = await PDFLib.PDFDocument.load(arrayBuf, { ignoreEncryption: true });
+              pageCount = pdfDoc.getPageCount();
+            } catch (e) {}
+          }
+          if (!pageCount) {
+            const text = new TextDecoder("latin1").decode(arrayBuf);
+            pageCount = (text.match(/\/Type\s*\/Page[^s]/g) || []).length;
+          }
+          if (pageCount >= 1) {
+            const qtyInput = document.getElementById("qr-customer-qty");
+            if (qtyInput) qtyInput.value = pageCount;
+            const docPages = document.getElementById("qr-doc-pages") || document.getElementById("alkim-doc-pages");
+            if (docPages) docPages.value = pageCount;
+            document.getElementById("qr-file-size").textContent =
+              `${TePaSync.formatFileSize(file.size)} • ${pageCount} page(s) detected`;
+            recalcQrTotal();
+            showToast("PDF Auto-Counted", `Detected ${pageCount} page(s) — total updated`);
+          }
+        } catch (err) {}
+      }
+    }
+
+    function clearSelectedFile() {
+      selectedFile = null;
+      document.getElementById("qr-file-input").value = "";
+      document.getElementById("qr-file-preview").classList.add("hidden");
+      document.getElementById("qr-dropzone").classList.remove("hidden");
+    }
+
+    function computeQrOrderSummary() {
+      const select = document.getElementById("qr-customer-service");
+      const rush = document.getElementById("qr-rush-check").checked ? TePaSync.RUSH_FEE : 0;
+
+      if (activeQrShopKey !== "alkim") {
+        const qty = Math.max(1, Number(document.getElementById("qr-customer-qty").value || 1));
+        const unitPrice = Number(select.value || 2);
+        const label = select.options[select.selectedIndex].getAttribute("data-label") || "Doc Print (Short/A4)";
+        const total = unitPrice * qty + rush;
+        return {
+          serviceTag: label,
+          qty,
+          total,
+          isQuote: false,
+          breakdown: `${qty} unit(s) × ₱${unitPrice}` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: "",
+          fileOptional: false
+        };
+      }
+
+      const cat = select.value;
+      const topQty = Math.max(1, Number(document.getElementById("qr-customer-qty").value || 1));
+
+      if (cat === "doc_print") {
+        const colorEl = document.getElementById("qr-doc-color");
+        const sizeEl = document.getElementById("qr-doc-size");
+        const pages = Math.max(1, Number((document.getElementById("qr-doc-pages") || {}).value || 1));
+        const copies = Math.max(1, Number((document.getElementById("qr-doc-copies") || {}).value || 1));
+        const colorLabel = colorEl ? colorEl.options[colorEl.selectedIndex].text : "Black & White";
+        const sizeVal = sizeEl ? sizeEl.value : "2";
+        const sizeLabel = sizeEl ? (sizeEl.options[sizeEl.selectedIndex].getAttribute("data-label") || sizeEl.options[sizeEl.selectedIndex].text) : "Short";
+        const totalPages = pages * copies;
+        if (sizeVal === "quote") {
+          return {
+            serviceTag: `Doc Print — ${colorLabel} (${sizeLabel})`,
+            qty: totalPages,
+            total: rush,
+            isQuote: true,
+            breakdown: `${pages} pg × ${copies} copy • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+            subSummary: `${colorLabel}, ${sizeLabel}, ${pages}pg × ${copies}c`,
+            fileOptional: false
+          };
+        }
+        const unit = Number(sizeVal);
+        const total = unit * totalPages + rush;
+        return {
+          serviceTag: `Doc Print — ${colorLabel} (${sizeLabel})`,
+          qty: totalPages,
+          total,
+          isQuote: false,
+          breakdown: `${pages} pg × ${copies} copy × ₱${unit}` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `${colorLabel}, ${sizeLabel}, ${pages}pg × ${copies}c`,
+          fileOptional: false
+        };
+      }
+
+      if (cat === "xerox") {
+        const sizeEl = document.getElementById("qr-xerox-size");
+        const sides = (document.getElementById("qr-xerox-sides") || {}).value || "Single-Sided";
+        const pages = Math.max(1, Number((document.getElementById("qr-xerox-pages") || {}).value || 1));
+        const sizeVal = sizeEl ? sizeEl.value : "2";
+        const sizeLabel = sizeEl ? (sizeEl.options[sizeEl.selectedIndex].getAttribute("data-label") || "Short") : "Short";
+        if (sizeVal === "quote") {
+          return {
+            serviceTag: `Xerox (${sizeLabel}, ${sides})`,
+            qty: pages,
+            total: rush,
+            isQuote: true,
+            breakdown: `${pages} pg (${sides}) • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+            subSummary: `Xerox ${sizeLabel}, ${sides}, ${pages}pg`,
+            fileOptional: true
+          };
+        }
+        const unit = Number(sizeVal);
+        return {
+          serviceTag: `Xerox (${sizeLabel}, ${sides})`,
+          qty: pages,
+          total: unit * pages + rush,
+          isQuote: false,
+          breakdown: `${pages} pg × ₱${unit} (${sides})` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `Xerox ${sizeLabel}, ${sides}, ${pages}pg`,
+          fileOptional: true
+        };
+      }
+
+      if (cat === "photo_id") {
+        const pkgEl = document.getElementById("qr-photo-pkg");
+        const unit = Number(pkgEl ? pkgEl.value : 40);
+        const pkgLabel = pkgEl ? (pkgEl.options[pkgEl.selectedIndex].getAttribute("data-label") || "Photo / ID") : "Photo / ID";
+        return {
+          serviceTag: `Photo / ID — ${pkgLabel}`,
+          qty: topQty,
+          total: unit * topQty + rush,
+          isQuote: false,
+          breakdown: `${topQty} set(s) × ₱${unit}` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `${pkgLabel} (${topQty} set/s)`,
+          fileOptional: false
+        };
+      }
+
+      if (cat === "book_binding") {
+        const bindType = (document.getElementById("qr-bind-type") || {}).value || "Ring Bind";
+        const bindSize = (document.getElementById("qr-bind-size") || {}).value || "Short";
+        const bindPrint = (document.getElementById("qr-bind-print") || {}).value || "Already have physical pages";
+        const foil = ((document.getElementById("qr-hardbound-text") || {}).value || "").trim();
+        const extra = foil ? ` • Cover: ${foil}` : "";
+        return {
+          serviceTag: `Book Binding (${bindType} • ${bindSize})`,
+          qty: 1,
+          total: rush,
+          isQuote: true,
+          breakdown: `${bindType} (${bindSize}) • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `${bindType}, ${bindSize}, ${bindPrint}${extra}`,
+          fileOptional: bindPrint === "Already have physical pages"
+        };
+      }
+
+      if (cat === "lamination") {
+        const lamEl = document.getElementById("qr-lam-size");
+        const val = lamEl ? lamEl.value : "30";
+        const lbl = lamEl ? (lamEl.options[lamEl.selectedIndex].getAttribute("data-label") || "ID Size") : "ID Size";
+        if (val === "quote") {
+          return {
+            serviceTag: `Lamination (${lbl})`,
+            qty: topQty,
+            total: rush,
+            isQuote: true,
+            breakdown: `${topQty} pc(s) • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+            subSummary: `Lamination ${lbl} × ${topQty}`,
+            fileOptional: true
+          };
+        }
+        const unit = Number(val);
+        return {
+          serviceTag: `Lamination (${lbl})`,
+          qty: topQty,
+          total: unit * topQty + rush,
+          isQuote: false,
+          breakdown: `${topQty} pc(s) × ₱${unit}` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `Lamination ${lbl} × ${topQty}`,
+          fileOptional: true
+        };
+      }
+
+      if (cat === "tarpaulin") {
+        const size = (document.getElementById("qr-tarp-size") || {}).value || "2x3";
+        return {
+          serviceTag: `Tarpaulin (${size})`,
+          qty: topQty,
+          total: rush,
+          isQuote: true,
+          breakdown: `${topQty} pc(s) (${size}) • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `Tarpaulin ${size} × ${topQty}`,
+          fileOptional: false
+        };
+      }
+
+      if (cat === "vinyl_stickers" || cat === "mugs") {
+        const lbl = cat === "mugs" ? "Custom Mugs" : "Vinyl Stickers";
+        return {
+          serviceTag: lbl,
+          qty: topQty,
+          total: rush,
+          isQuote: true,
+          breakdown: `${topQty} pc(s) • Counter Quote` + (rush ? ` + ₱${rush} Rush` : ""),
+          subSummary: `${lbl} × ${topQty}`,
+          fileOptional: false
+        };
+      }
+
+      return {
+        serviceTag: "Other / Counter Inquiry",
+        qty: 1,
+        total: rush,
+        isQuote: true,
+        breakdown: "Settle at counter" + (rush ? ` + ₱${rush} Rush` : ""),
+        subSummary: "Counter Inquiry",
+        fileOptional: true
+      };
+    }
+
+    function recalcQrTotal() {
+      const summary = computeQrOrderSummary();
+      document.getElementById("qr-price-breakdown").textContent = summary.breakdown;
+      document.getElementById("qr-price-total").textContent = summary.isQuote ? "Counter Quote" : `₱${summary.total.toFixed(2)}`;
+    }
+
+    async function submitQrOrder(e) {
+      e.preventDefault();
+      const name = document.getElementById("qr-customer-name").value.trim();
+      if (!name) return;
+
+      const phone = (document.getElementById("qr-customer-phone").value || "").trim();
+      const summary = computeQrOrderSummary();
+      const isRush = Boolean(document.getElementById("qr-rush-check").checked);
+      const rawNotes = document.getElementById("qr-notes").value.trim();
+      const noteParts = [];
+      if (summary.subSummary) noteParts.push(summary.subSummary);
+      noteParts.push(`Pay: ${selectedPaymentMethod}`);
+      if (phone) noteParts.push(`Tel: ${phone}`);
+      if (rawNotes) noteParts.push(rawNotes);
+      const notes = noteParts.join(" • ");
+
+      const btn = document.getElementById("qr-submit-btn");
+      let deliveryDetail = "";
+      let fileMeta = null;
+
+      if (selectedDelivery === "gmail") {
+        deliveryDetail = document.getElementById("qr-gmail-detail").value.trim();
+        if (!deliveryDetail) {
+          showToast("Gmail Needed", "Enter your Gmail address or subject.");
+          document.getElementById("qr-gmail-detail").focus();
+          return;
+        }
+      } else if (selectedDelivery === "messenger") {
+        deliveryDetail = document.getElementById("qr-messenger-detail").value.trim();
+        if (!deliveryDetail) {
+          showToast("FB Name Needed", "Enter your Facebook / Messenger name.");
+          document.getElementById("qr-messenger-detail").focus();
+          return;
+        }
+      } else if (selectedDelivery === "upload") {
+        if (!selectedFile) {
+          if (summary.fileOptional) {
+            deliveryDetail = "Physical / Counter Handoff";
+          } else {
+            showToast("File Required", "Choose a file to upload, or pick Gmail / Messenger.");
+            return;
+          }
+        } else {
+          btn.disabled = true;
+          btn.textContent = "Uploading...";
+          try {
+            fileMeta = await TePaSync.uploadFile(selectedFile);
+            deliveryDetail = fileMeta.name;
+          } catch (err) {
+            showToast("Upload Failed", err.message || "Could not upload file.");
+            btn.disabled = false;
+            btn.textContent = "Claim Ticket & Send";
+            return;
+          }
+        }
+      }
+
+      let receiptMeta = null;
+      if (selectedReceiptFile) {
+        btn.disabled = true;
+        btn.textContent = "Uploading Receipt...";
+        try {
+          receiptMeta = await TePaSync.uploadFile(selectedReceiptFile);
+        } catch (err) {
+          showToast("Receipt Upload Failed", err.message || "Could not upload payment screenshot.");
+          btn.disabled = false;
+          btn.textContent = "Claim Ticket & Send";
+          return;
+        }
+      }
+
+      const created = await TePaSync.submitOrder({
+        shopKey: activeQrShopKey,
+        name,
+        contactNumber: phone,
+        source: "QR Scan",
+        serviceTag: summary.serviceTag,
+        qty: summary.qty,
+        isRush,
+        deliveryMethod: selectedDelivery,
+        deliveryDetail,
+        notes,
+        file: fileMeta,
+        paymentMethod: selectedPaymentMethod,
+        receipt: receiptMeta,
+        paymentStatus: receiptMeta ? "Receipt Attached" : "Unpaid",
+        amount: summary.total
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Claim Ticket & Send";
+      try { localStorage.setItem(`tepa_my_ticket_${activeQrShopKey}`, String(created.id)); } catch (err) {}
+      showTicketStub(created.ticket, created.name, created.id);
+      showToast(`Ticket ${created.ticket} Issued!`, `Sent to ${SHOP_META.shortPc}.`);
+    }
+
+    const TICKET_STORAGE_KEY = "tepa_active_customer_ticket";
+    const TICKET_TTL_MS = 12 * 60 * 60 * 1000;
+
+    function saveActiveTicketRecord(ticketCode, shopKey, customerName) {
+      try {
+        localStorage.setItem(TICKET_STORAGE_KEY, JSON.stringify({
+          ticket: ticketCode,
+          shopKey: shopKey || activeQrShopKey,
+          name: customerName || "",
+          savedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function loadActiveTicketRecord() {
+      try {
+        const raw = localStorage.getItem(TICKET_STORAGE_KEY);
+        if (!raw) return null;
+        if (raw.startsWith("#")) return { ticket: raw, shopKey: activeQrShopKey, name: "", savedAt: Date.now() };
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.ticket) return null;
+        if (parsed.savedAt && Date.now() - parsed.savedAt > TICKET_TTL_MS) {
+          localStorage.removeItem(TICKET_STORAGE_KEY);
+          return null;
+        }
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearActiveTicketRecord() {
+      try { localStorage.removeItem(TICKET_STORAGE_KEY); } catch (e) {}
+    }
+
+    function toggleFindTicketBox() {
+      const form = document.getElementById("find-ticket-form");
+      if (form) form.classList.toggle("hidden");
+    }
+
+    function findMyActiveTicket(e) {
+      e.preventDefault();
+      const q = (document.getElementById("find-ticket-query").value || "").trim().toLowerCase();
+      if (!q) return;
+      const allItems = (TePaSync.getState().items || []).filter((i) => i.status === "Waiting" || i.status === "Serving");
+      const found = allItems.find((i) =>
+        i.ticket.toLowerCase() === q ||
+        i.ticket.replace("#", "").toLowerCase() === q.replace("#", "") ||
+        (i.name || "").toLowerCase().includes(q)
+      );
+      if (!found) {
+        showToast("Ticket Not Found", "No active ticket matched that Name or Ticket #.");
+        return;
+      }
+      chooseQrShop(found.shopKey || "alkim", true);
+      try { localStorage.setItem(`tepa_my_ticket_${found.shopKey || "alkim"}`, String(found.id)); } catch (err) {}
+      showTicketStub(found.ticket, found.name, found.id);
+      document.getElementById("find-ticket-form").classList.add("hidden");
+      document.getElementById("find-ticket-query").value = "";
+    }
+
+    function showTicketStub(ticketCode, customerName, ticketId) {
+      activeTicketCode = ticketCode;
+      if (ticketId != null) {
+        try { localStorage.setItem(`tepa_my_ticket_${activeQrShopKey}`, String(ticketId)); } catch (err) {}
+      }
+      saveActiveTicketRecord(ticketCode, activeQrShopKey, customerName);
+      const url = new URL(window.location.href);
+      url.searchParams.set("shop", activeQrShopKey);
+      url.searchParams.set("ticket", ticketCode);
+      window.history.replaceState({}, "", url.toString());
+
+      document.getElementById("qr-shop-selector").classList.add("hidden");
+      document.getElementById("qr-ticket-form-wrap").classList.remove("hidden");
+      document.getElementById("qr-claim-step").classList.add("hidden");
+      document.getElementById("qr-ticket-step").classList.remove("hidden");
+      renderLiveState(TePaSync.getState());
+    }
+
+    function resetQrPortal() {
+      activeTicketCode = null;
+      lastKnownTicketStatus = null;
+      clearActiveTicketRecord();
+      try { localStorage.removeItem(`tepa_my_ticket_${activeQrShopKey}`); } catch (err) {}
+      const url = new URL(window.location.href);
+      url.searchParams.delete("ticket");
+      window.history.replaceState({}, "", url.toString());
+
+      document.getElementById("qr-customer-name").value = "";
+      document.getElementById("qr-gmail-detail").value = "";
+      document.getElementById("qr-messenger-detail").value = "";
+      document.getElementById("qr-notes").value = "";
+      document.getElementById("qr-rush-check").checked = false;
+      clearSelectedFile();
+      clearSelectedReceipt();
+      selectQrPayment("Cash");
+      recalcQrTotal();
+
+      document.getElementById("qr-ticket-step").classList.add("hidden");
+      document.getElementById("qr-claim-step").classList.remove("hidden");
+    }
+
+    function renderLiveState(state) {
+      const allItems = (state && state.items) || [];
+      const alkimCount = allItems.filter((i) => (i.shopKey || "alkim") === "alkim" && i.status !== "Completed").length;
+      const gclCount = allItems.filter((i) => i.shopKey === "gcl" && i.status !== "Completed").length;
+
+      const selAlkim = document.getElementById("selector-alkim-count");
+      const selGcl = document.getElementById("selector-gcl-count");
+      if (selAlkim) selAlkim.textContent = `${alkimCount} in line`;
+      if (selGcl) selGcl.textContent = `${gclCount} in line`;
+
+      const items = allItems.filter((i) => (i.shopKey || "alkim") === activeQrShopKey);
+      const activeItems = items.filter((i) => i.status !== "Completed");
+      const linePill = document.getElementById("qr-live-line-pill");
+      if (linePill) {
+        linePill.textContent = `${activeItems.length} in line • ~${Math.max(2, activeItems.length * 3)} mins`;
+      }
+
+      if (typeof TePaSync.getShopStatus === "function") {
+        const shopSt = TePaSync.getShopStatus(activeQrShopKey);
+        const mode = (shopSt && shopSt.status) || "open";
+        const banner = document.getElementById("qr-shop-closed-banner");
+        const titleEl = document.getElementById("qr-shop-closed-title");
+        const msgEl = document.getElementById("qr-shop-closed-msg");
+        const submitBtn = document.getElementById("qr-submit-btn");
+        if (mode === "break" || mode === "closed") {
+          if (banner) {
+            banner.classList.remove("hidden");
+            banner.className = mode === "closed"
+              ? "p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 text-center space-y-1"
+              : "p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-900 text-center space-y-1";
+          }
+          if (titleEl) titleEl.textContent = mode === "closed" ? "Shop Closed — Queue Paused" : "On Break — Queue Paused";
+          if (msgEl) msgEl.textContent = (shopSt && shopSt.customMessage) || (mode === "closed" ? "This print shop is closed for today and will reopen tomorrow." : "This print shop is temporarily on break. Please check back shortly.");
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Queue Paused — Shop Unavailable";
+            submitBtn.classList.add("opacity-60", "cursor-not-allowed");
+          }
+        } else {
+          if (banner) banner.classList.add("hidden");
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            if (submitBtn.textContent === "Queue Paused — Shop Unavailable") {
+              submitBtn.textContent = "Claim Ticket & Send";
+            }
+            submitBtn.classList.remove("opacity-60", "cursor-not-allowed");
+          }
+        }
+      }
+
+      let myTicketId = null;
+      try { myTicketId = localStorage.getItem(`tepa_my_ticket_${activeQrShopKey}`); } catch (err) {}
+      const myOrder = myTicketId
+        ? items.find((i) => String(i.id) === String(myTicketId) && (i.shopKey || "alkim") === activeQrShopKey)
+        : null;
+
+      if (!myOrder) {
+        activeTicketCode = null;
+        document.getElementById("qr-ticket-step").classList.add("hidden");
+        document.getElementById("qr-claim-step").classList.remove("hidden");
+        return;
+      }
+
+      activeTicketCode = myOrder.ticket;
+      document.getElementById("qr-claim-step").classList.add("hidden");
+      document.getElementById("qr-ticket-step").classList.remove("hidden");
+
+      const orderShopCfg = SHOP_CONFIGS[(myOrder.shopKey || activeQrShopKey) === "gcl" ? "gcl" : "alkim"];
+      const stubShopLogo = document.getElementById("qr-ticket-shop-logo");
+      const stubShopName = document.getElementById("qr-ticket-shop-name");
+      if (stubShopLogo) stubShopLogo.src = orderShopCfg.logo;
+      if (stubShopName) stubShopName.textContent = orderShopCfg.displayName;
+
+      document.getElementById("stub-ticket-number").textContent = myOrder.ticket;
+      document.getElementById("stub-ticket-holder").textContent = myOrder.name;
+      document.getElementById("stub-rush-pill").classList.toggle("hidden", !myOrder.isRush);
+      document.getElementById("stub-ticket-service").textContent =
+        `${myOrder.serviceTag} (${myOrder.qty || 1}x) • ₱${Number(myOrder.amount || 0).toFixed(2)}`;
+
+      const badge = TePaSync.getDeliveryBadgeInfo(myOrder.deliveryMethod);
+      const detail = myOrder.deliveryDetail ? `: ${myOrder.deliveryDetail}` : "";
+      document.getElementById("stub-delivery-pill").textContent = `${badge.label}${detail}`;
+
+      const turnBanner = document.getElementById("qr-turn-banner");
+      const doneBanner = document.getElementById("qr-done-banner");
+      const stubCard = document.getElementById("qr-ticket-stub-card");
+      const statusPill = document.getElementById("stub-status-pill");
+
+      if (myOrder.status === "Serving") {
+        turnBanner.classList.remove("hidden");
+        doneBanner.classList.add("hidden");
+        stubCard.className = "tepa-ticket-stub p-5 sm:p-6 text-center shadow-xl ring-4 ring-emerald-400 transition-all";
+        statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span><span>IT'S YOUR TURN! NOW SERVING</span>`;
+        statusPill.className = "inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xs";
+        if (lastKnownTicketStatus && lastKnownTicketStatus !== "Serving") {
+          TePaSync.playOrderChime("call");
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+      } else if (myOrder.status === "Completed") {
+        turnBanner.classList.add("hidden");
+        doneBanner.classList.remove("hidden");
+        clearActiveTicketRecord();
+        stubCard.className = "tepa-ticket-stub p-5 sm:p-6 text-center shadow-lg opacity-85 transition-all";
+        statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span>Completed</span>`;
+        statusPill.className = "inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xs";
+      } else {
+        turnBanner.classList.add("hidden");
+        doneBanner.classList.add("hidden");
+        stubCard.className = "tepa-ticket-stub p-5 sm:p-6 text-center shadow-lg transition-all";
+        const myIndex = activeItems.findIndex((i) => i.id === myOrder.id);
+        const ahead = myIndex >= 0 ? myIndex : 0;
+        const aheadText = ahead === 0 ? "You're up next!" : `People ahead: ${ahead}`;
+        statusPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#38BDF8] animate-pulse shrink-0"></span><span>${aheadText}</span>`;
+        statusPill.className = "inline-flex items-center gap-2 bg-slate-900 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-xs";
+      }
+      lastKnownTicketStatus = myOrder.status;
+    }
+
+    function initPageLogoCurtain() {
+      const curtain = document.getElementById("page-logo-curtain");
+      if (curtain) {
+        setTimeout(() => {
+          curtain.classList.add("opacity-0", "pointer-events-none");
+          setTimeout(() => curtain.classList.add("hidden"), 300);
+        }, 350);
+      }
+      document.addEventListener("click", (e) => {
+        const link = e.target.closest('a[href*="index.html"]');
+        if (!link || link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        const href = link.getAttribute("href");
+        if (curtain) {
+          curtain.classList.remove("hidden", "opacity-0", "pointer-events-none");
+        }
+        setTimeout(() => { window.location.href = href; }, 300);
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      initPageLogoCurtain();
+      const params = new URLSearchParams(window.location.search);
+      const shopParam = (params.get("shop") || "").toLowerCase();
+      const paramTicket = params.get("ticket");
+      const savedRecord = loadActiveTicketRecord();
+
+      selectDeliveryMethod("upload");
+      recalcQrTotal();
+      TePaSync.subscribe((state) => renderLiveState(state));
+      await TePaSync.init();
+
+      const allItems = TePaSync.getState().items || [];
+      const candidateTicket = paramTicket || (savedRecord && savedRecord.ticket);
+      const candidateShop = shopParam || (savedRecord && savedRecord.shopKey) || "alkim";
+      const activeMatch = candidateTicket
+        ? allItems.find((i) => i.ticket === candidateTicket && (i.status === "Waiting" || i.status === "Serving"))
+        : null;
+
+      if (activeMatch) {
+        chooseQrShop(activeMatch.shopKey || candidateShop, true);
+        showTicketStub(activeMatch.ticket, activeMatch.name);
+      } else if (shopParam === "alkim" || shopParam === "gcl") {
+        chooseQrShop(shopParam, false);
+      } else {
+        openQrShopSelector();
+      }
+    });
+  </script>
+</body>
+</html>
