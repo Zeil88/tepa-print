@@ -363,17 +363,47 @@ h1, h2, h3, h4, .font-display {
 }
 
 @media print {
-  body * { visibility: hidden !important; }
+  @page {
+    size: 8.5in 13in;
+    margin: 0;
+  }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
   #printable-standee-area,
-  #printable-standee-area * { visibility: visible !important; }
+  #printable-standee-area * {
+    visibility: visible !important;
+  }
   #printable-standee-area {
     position: fixed !important;
     inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     background: #ffffff !important;
     color: #0f172a !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 24px !important;
+  }
+  #alkim-standee-poster {
+    width: 100% !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    object-fit: contain !important;
+    display: block !important;
+    margin: 0 auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
   }
 }

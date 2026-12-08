@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=40" />
+  <link rel="stylesheet" href="css/styles.css?v=42" />
   <style>
     html:not(.shop-authed) #shop-dashboard { display: none !important; }
     html.shop-authed #login-gate { display: none !important; }
@@ -411,31 +411,46 @@
         <button onclick="closeQrStandeeModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-sm font-black">✕</button>
       </div>
       <div class="p-6 space-y-5">
-        <div id="printable-standee-area" class="rounded-3xl bg-white text-slate-900 p-6 text-center space-y-3 shadow-lg border-4 border-[#009FE3]">
-          <div class="flex items-center justify-center gap-3">
-            <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-10 h-10 object-contain" />
-            <span class="text-slate-400 font-bold">×</span>
-            <img id="standee-shop-logo" src="assets/Alkims.jpg" alt="Shop Logo" class="h-9 w-auto object-contain" />
+        <div id="printable-standee-area" class="text-center">
+          <!-- Alkim Official Full-Poster Standee -->
+          <div id="alkim-standee-wrap" class="flex justify-center">
+            <img
+              id="alkim-standee-poster"
+              src="assets/QR%20STANDEE.png"
+              alt="Alkim Counter QR Standee"
+              style="max-height: 70vh; width: auto; border-radius: 14px; object-fit: contain;"
+              class="block mx-auto shadow-sm border border-slate-200"
+            />
           </div>
-          <div>
-            <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#009FE3]">Skip The Counter Line</div>
-            <h4 class="text-xl font-extrabold text-slate-900">SCAN TO PRINT &amp; QUEUE</h4>
+
+          <!-- GCL Generated Fallback Standee Card -->
+          <div id="gcl-standee-wrap" class="hidden rounded-3xl bg-white text-slate-900 p-6 text-center space-y-3 shadow-lg border-4 border-[#009FE3]">
+            <div class="flex items-center justify-center gap-3">
+              <img src="assets/tepa-print-logo.png" alt="TePa-Print" class="w-10 h-10 object-contain" />
+              <span class="text-slate-400 font-bold">×</span>
+              <img id="standee-shop-logo" src="assets/GCL.jpg" alt="Shop Logo" class="h-9 w-auto object-contain" />
+            </div>
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-[#009FE3]">Skip The Counter Line</div>
+              <h4 class="text-xl font-extrabold text-slate-900">SCAN TO PRINT &amp; QUEUE</h4>
+            </div>
+            <div class="w-48 h-48 mx-auto rounded-2xl border-2 border-slate-200 p-2 bg-white">
+              <img id="standee-qr-img" src="" alt="QR Code" class="w-full h-full object-contain" />
+            </div>
+            <div class="text-xs font-bold text-slate-700">Upload File • Gmail • Messenger / FB</div>
+            <div id="standee-url-caption" class="text-[10px] font-mono text-slate-500 break-all"></div>
           </div>
-          <div class="w-48 h-48 mx-auto rounded-2xl border-2 border-slate-200 p-2 bg-white">
-            <img id="standee-qr-img" src="" alt="QR Code" class="w-full h-full object-contain" />
-          </div>
-          <div class="text-xs font-bold text-slate-700">Upload File • Gmail • Messenger / FB</div>
-          <div id="standee-url-caption" class="text-[10px] font-mono text-slate-500 break-all"></div>
         </div>
-        <div class="space-y-1.5">
+        <div id="standee-url-controls" class="space-y-1.5">
           <label class="block text-[11px] font-bold text-slate-700">QR Target URL</label>
           <div class="flex gap-2">
             <input id="standee-url-input" type="text" oninput="refreshStandeeQr()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono text-slate-900" />
             <button onclick="copyQrUrl()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Copy</button>
           </div>
         </div>
-        <div class="flex items-center justify-end gap-2">
-          <button onclick="window.print()" class="brand-pill-btn px-5 py-2.5 rounded-full text-white text-xs font-extrabold">🖨️ Print Standee</button>
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <a id="standee-download-btn" href="assets/QR%20STANDEE.png" download="TePa-Print-Alkim-Standee.png" class="px-4 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Download Standee PNG</a>
+          <button onclick="window.print()" class="brand-pill-btn px-5 py-2.5 rounded-full text-white text-xs font-extrabold">Print Standee</button>
           <button onclick="closeQrStandeeModal()" class="px-4 py-2.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
         </div>
       </div>
@@ -525,7 +540,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=40"></script>
+  <script src="js/tepa-sync.js?v=42"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -1173,6 +1188,13 @@
 
     function openQrStandeeModal() {
       const shop = TePaSync.getActiveShop();
+      const isAlkim = shop && shop.key === "alkim";
+      const alkimWrap = document.getElementById("alkim-standee-wrap");
+      const gclWrap = document.getElementById("gcl-standee-wrap");
+      const dlBtn = document.getElementById("standee-download-btn");
+      if (alkimWrap) alkimWrap.classList.toggle("hidden", !isAlkim);
+      if (gclWrap) gclWrap.classList.toggle("hidden", isAlkim);
+      if (dlBtn) dlBtn.classList.toggle("hidden", !isAlkim);
       document.getElementById("standee-shop-logo").src = shop.logo;
       document.getElementById("standee-url-input").value = TePaSync.getQrPortalUrl(shop.key);
       refreshStandeeQr();
