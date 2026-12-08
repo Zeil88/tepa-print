@@ -338,16 +338,8 @@
           </div>
         </div>
 
-        <!-- Rush & Notes -->
+        <!-- Notes -->
         <div class="space-y-3">
-          <label class="w-full min-h-[48px] flex items-center justify-between px-4 py-3 rounded-xl bg-pink-50/70 border border-pink-200 cursor-pointer select-none">
-            <div class="flex items-center gap-2.5">
-              <input id="qr-rush-check" type="checkbox" onchange="recalcQrTotal()" class="w-5 h-5 accent-[#E6007E] rounded" />
-              <span class="text-xs font-extrabold text-[#E6007E]">Rush Priority (+₱10)</span>
-            </div>
-            <span class="text-[11px] text-slate-500 font-bold">Optional</span>
-          </label>
-
           <input
             id="qr-notes"
             type="text"
@@ -566,7 +558,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=42"></script>
+  <script src="js/tepa-sync.js?v=43"></script>
   <script>
     const SHOP_CONFIGS = {
       alkim: {
@@ -1117,7 +1109,7 @@
 
     function computeQrOrderSummary() {
       const select = document.getElementById("qr-customer-service");
-      const rush = document.getElementById("qr-rush-check").checked ? TePaSync.RUSH_FEE : 0;
+      const rush = 0;
 
       if (activeQrShopKey !== "alkim") {
         const qty = Math.max(1, Number(document.getElementById("qr-customer-qty").value || 1));
@@ -1309,7 +1301,7 @@
 
       const phone = (document.getElementById("qr-customer-phone").value || "").trim();
       const summary = computeQrOrderSummary();
-      const isRush = Boolean(document.getElementById("qr-rush-check").checked);
+      const isRush = false;
       const rawNotes = document.getElementById("qr-notes").value.trim();
       const noteParts = [];
       if (summary.subSummary) noteParts.push(summary.subSummary);
@@ -1497,7 +1489,6 @@
       document.getElementById("qr-gmail-detail").value = "";
       document.getElementById("qr-messenger-detail").value = "";
       document.getElementById("qr-notes").value = "";
-      document.getElementById("qr-rush-check").checked = false;
       clearSelectedFile();
       clearSelectedReceipt();
       selectQrPayment("Cash");
