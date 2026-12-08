@@ -458,7 +458,8 @@
       paymentStatus,
       amount: Number(row.amount || 0),
       status: row.status || "Waiting",
-      acknowledged: Boolean(row.acknowledged)
+      acknowledged: Boolean(row.acknowledged),
+      archived: Boolean(row.archived)
     };
   }
 
@@ -480,6 +481,7 @@
       amount: Number(item.amount || 0),
       status: item.status || "Waiting",
       acknowledged: Boolean(item.acknowledged),
+      archived: Boolean(item.archived),
       order_date: item.orderDate || getTodayDateStr()
     };
   }
@@ -514,7 +516,7 @@
     if (detectNew && (cloudMutationInFlight > 0 || Date.now() < cloudPollPauseUntil)) return;
     const today = getTodayDateStr();
     try {
-      const ordRes = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?order=id.asc`, {
+      const ordRes = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?archived=eq.false&order=id.asc`, {
         method: "GET",
         headers: supabaseRestHeaders(),
         cache: "no-store"
@@ -743,37 +745,36 @@
     const start = startDate || getTodayDateStr();
     const end = endDate || start;
 
-    if (cloudEnabled && supabaseClient) {
+    if (cloudEnabled) {
       try {
-        const { data, error } = await supabaseClient
-          .from("tepa_orders")
-          .select("*")
-          .eq("shop_key", key)
-          .eq("status", "Completed")
-          .gte("order_date", start)
-          .lte("order_date", end)
-          .order("id", { ascending: true });
-        if (!error && Array.isArray(data)) {
-          return data.map((row) => {
-            const mapped = mapDbOrderToItem(row);
-            return {
-              auditId: "AUD-" + mapped.id,
-              shopKey: mapped.shopKey,
-              date: mapped.orderDate,
-              time: mapped.timestamp,
-              ticket: mapped.ticket,
-              customer: mapped.name,
-              source: mapped.source,
-              deliveryMethod: mapped.deliveryMethod,
-              deliveryDetail: mapped.deliveryDetail,
-              service: mapped.serviceTag,
-              amount: Number(mapped.amount || 0),
-              status: "PAID & COMPLETED"
-            };
-          });
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(key)}&status=in.(Completed,Done)&order_date=gte.${encodeURIComponent(start)}&order_date=lte.${encodeURIComponent(end)}&order=id.asc`,
+          { method: "GET", headers: supabaseRestHeaders(), cache: "no-store" }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            return data.map((row) => {
+              const mapped = mapDbOrderToItem(row);
+              return {
+                auditId: "AUD-" + mapped.id,
+                shopKey: mapped.shopKey,
+                date: mapped.orderDate,
+                time: mapped.timestamp,
+                ticket: mapped.ticket,
+                customer: mapped.name,
+                source: mapped.source,
+                deliveryMethod: mapped.deliveryMethod,
+                deliveryDetail: mapped.deliveryDetail,
+                service: mapped.serviceTag,
+                amount: Number(mapped.amount || 0),
+                status: "PAID & COMPLETED"
+              };
+            });
+          }
         }
       } catch (err) {
-        console.warn("Supabase fetchAuditHistory fallback:", err);
+        console.warn("Supabase REST fetchAuditHistory fallback:", err);
       }
     }
 
@@ -974,7 +975,7 @@
         const today = getTodayDateStr();
         let maxNum = 0;
         const tRes = await fetch(
-          `${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(shopKey)}&select=ticket`,
+          `${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(shopKey)}&archived=eq.false&select=ticket`,
           { method: "GET", headers: supabaseRestHeaders(), cache: "no-store" }
         );
         if (tRes.ok) {
@@ -1117,7 +1118,14 @@
     if (cloudEnabled) {
       cloudMutationInFlight++;
       try {
-        await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(key)}&status=neq.Completed`, {
+        // Soft-archive Completed/Done orders so Excel Audit history is preserved
+        await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(key)}&status=in.(Completed,Done)`, {
+          method: "PATCH",
+          headers: supabaseRestHeaders(),
+          body: JSON.stringify({ archived: true })
+        });
+        // Delete only uncompleted rows
+        await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?shop_key=eq.${encodeURIComponent(key)}&status=not.in.(Completed,Done)`, {
           method: "DELETE",
           headers: supabaseRestHeaders()
         });
@@ -1136,7 +1144,14 @@
     if (state.items.length === 0) {
       state.nextTicket = 1;
     }
-    await saveState(state, "SYNC");
+    state.version = (state.version || 0) + 1;
+    cachedState = state;
+    lastKnownVersion = state.version;
+    saveLocalState(state);
+    if (channel) {
+      try { channel.postMessage({ type: "SYNC", state, payload: null }); } catch (e) {}
+    }
+    notifyListeners("SYNC", null);
     return state;
   }
 
