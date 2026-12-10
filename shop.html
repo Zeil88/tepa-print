@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=42" />
+  <link rel="stylesheet" href="css/styles.css?v=44" />
   <style>
     html:not(.shop-authed) #shop-dashboard { display: none !important; }
     html.shop-authed #login-gate { display: none !important; }
@@ -540,7 +540,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=43"></script>
+  <script src="js/tepa-sync.js?v=44"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -1188,13 +1188,24 @@
 
     function openQrStandeeModal() {
       const shop = TePaSync.getActiveShop();
-      const isAlkim = shop && shop.key === "alkim";
+      const isGcl = shop && shop.key === "gcl";
+      const standeeSrc = isGcl ? "assets/GCL%20QR.png" : "assets/QR%20STANDEE.png";
+      const standeeDownload = isGcl ? "TePa-Print-GCL-Standee.png" : "TePa-Print-Alkim-Standee.png";
       const alkimWrap = document.getElementById("alkim-standee-wrap");
       const gclWrap = document.getElementById("gcl-standee-wrap");
+      const poster = document.getElementById("alkim-standee-poster");
       const dlBtn = document.getElementById("standee-download-btn");
-      if (alkimWrap) alkimWrap.classList.toggle("hidden", !isAlkim);
-      if (gclWrap) gclWrap.classList.toggle("hidden", isAlkim);
-      if (dlBtn) dlBtn.classList.toggle("hidden", !isAlkim);
+      if (alkimWrap) alkimWrap.classList.remove("hidden");
+      if (gclWrap) gclWrap.classList.add("hidden");
+      if (poster) {
+        poster.src = standeeSrc;
+        poster.alt = isGcl ? "GCL Counter QR Standee" : "Alkim Counter QR Standee";
+      }
+      if (dlBtn) {
+        dlBtn.classList.remove("hidden");
+        dlBtn.href = standeeSrc;
+        dlBtn.setAttribute("download", standeeDownload);
+      }
       document.getElementById("standee-shop-logo").src = shop.logo;
       document.getElementById("standee-url-input").value = TePaSync.getQrPortalUrl(shop.key);
       refreshStandeeQr();
