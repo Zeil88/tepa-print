@@ -516,7 +516,7 @@
     if (detectNew && (cloudMutationInFlight > 0 || Date.now() < cloudPollPauseUntil)) return;
     const today = getTodayDateStr();
     try {
-      const ordRes = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?archived=eq.false&order=id.asc`, {
+      const ordRes = await fetch(`${SUPABASE_URL}/rest/v1/tepa_orders?order=id.asc`, {
         method: "GET",
         headers: supabaseRestHeaders(),
         cache: "no-store"
@@ -528,18 +528,19 @@
       if (ordRes.ok) {
         const orderRows = await ordRes.json();
         if (Array.isArray(orderRows)) {
-          const mappedList = orderRows.map(mapDbOrderToItem).filter(Boolean);
+          const allMapped = orderRows.map(mapDbOrderToItem).filter(Boolean);
+          const liveList = allMapped.filter((i) => !i.archived);
           const prevSerialized = JSON.stringify(cachedState.items || []);
 
           if (detectNew) {
-            newlyArrived = mappedList.filter((item) => !knownOrderIds.has(item.id));
+            newlyArrived = liveList.filter((item) => !knownOrderIds.has(item.id));
           }
-          mappedList.forEach((item) => knownOrderIds.add(item.id));
+          allMapped.forEach((item) => knownOrderIds.add(item.id));
 
-          cachedState.items = mappedList;
+          cachedState.items = liveList;
           recomputeNextTicketsFromItems(cachedState);
-          cachedState.auditLog = cachedState.items
-            .filter((i) => i.status === "Completed")
+          cachedState.auditLog = allMapped
+            .filter((i) => i.status === "Completed" || i.status === "Done")
             .map((i) => ({
               auditId: "AUD-" + i.id,
               shopKey: i.shopKey || "alkim",

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Outfit:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=44" />
+  <link rel="stylesheet" href="css/styles.css?v=45" />
   <style>
     html:not(.shop-authed) #shop-dashboard { display: none !important; }
     html.shop-authed #login-gate { display: none !important; }
@@ -540,7 +540,7 @@
     </div>
   </div>
 
-  <script src="js/tepa-sync.js?v=44"></script>
+  <script src="js/tepa-sync.js?v=45"></script>
   <script>
     const BASE_TITLE = "TePa-Print Shop PC — Operator Dashboard";
     let currentFilter = "active";
@@ -1237,14 +1237,22 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
+    function getLocalDateOffsetIso(daysAgo) {
+      const d = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     function openAuditModal() {
       const today = getLocalTodayIso();
+      const shopLog = getShopAuditLog(TePaSync.getState());
+      const dates = shopLog.map((e) => e.date).filter(Boolean).sort();
+      const earliest = dates.length > 0 ? dates[0] : getLocalDateOffsetIso(7);
       const startEl = document.getElementById("audit-start-date");
       const endEl = document.getElementById("audit-end-date");
-      if (startEl && !startEl.value) startEl.value = today;
-      if (endEl && !endEl.value) endEl.value = today;
-      renderAuditModal();
+      if (startEl) startEl.value = earliest;
+      if (endEl) endEl.value = today;
       document.getElementById("audit-modal").classList.remove("hidden");
+      renderAuditModal();
     }
 
     function closeAuditModal() {
